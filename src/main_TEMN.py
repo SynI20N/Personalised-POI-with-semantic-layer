@@ -128,7 +128,7 @@ class args:
     init_method = "uniform"   # [CHANGED C14] upstream "normal"; paper: uniform initialisation
     eta = 0.4 # paper uses 0.4  / geographic module weight parameter   [CHANGED C5/C14] new: weight of s_geo in Eq. 19
     id_drop = 0.0             # [CHANGED C23] mu: probability that a POI's ID vector is dropped in a training step (only with --sem_file)
-    scaling_sem = 0.1 # s * Wev scaling factor in ~q_v
+    scaling_sem = 0.3 # s * Wev scaling factor in ~q_v
     neg_own_memory = False    # [CHANGED C26] True: the training negative uses its own r_uv (as at test), not the positive's
 
 ar = args()
