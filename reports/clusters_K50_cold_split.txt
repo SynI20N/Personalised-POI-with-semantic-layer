@@ -1,0 +1,100 @@
+cluster 0 (8 training categories): Doctor's Office; Veterinarian; Dentist; Emergency Room; Medical Lab; Hospital; Medical School; Medical Center
+
+cluster 1 (9 training categories): African Restaurant; South American Restaurant; Peruvian Restaurant; Brazilian Restaurant; Argentinian Restaurant; Ethiopian Restaurant; Portuguese Restaurant; Latin American Restaurant; Moroccan Restaurant
+
+cluster 2 (4 training categories): Skate Park; Dog Park; Park; Playground
+
+cluster 3 (8 training categories): Stadium; Soccer Stadium; Track Stadium; Baseball Stadium; Hockey Stadium; Football Stadium; Tennis Stadium; Basketball Stadium
+
+cluster 4 (9 training categories): Zoo; Museum; Art Gallery; History Museum; Science Museum; Planetarium; Public Art; Art Museum; Aquarium
+
+cluster 5 (18 training categories): Apres Ski Bar; Bar; Karaoke Bar; Beer Garden; Pub; Gay Bar; Piano Bar; Speakeasy; Juice Bar; Wine Bar; Cocktail Bar; Whisky Bar; Dive Bar; Sports Bar; Hotel Bar; Hookah Bar; Sake Bar; Lounge
+
+cluster 6 (4 training categories): Vineyard; Winery; Brewery; Distillery
+
+cluster 7 (17 training categories): Sporting Goods Retail; Newsstand; Record Store; Pharmacy; Smoke Shop; Shopping Mall; Mobile Phone Store; Retail; Office Supply Store; Miscellaneous Store; Hardware Store; Convenience Store; Video Store; Boutique; Video Games Store; Department Store; Bookstore
+
+cluster 8 (5 training categories): Tea Room; Internet Cafe; Café; Gaming Cafe; Coffee Shop
+
+cluster 9 (2 training categories): Lighthouse; Harbor or Marina
+
+cluster 10 (2 training categories): Rest Area; Coworking Space
+
+cluster 11 (4 training categories): Concert Hall; Performing Arts Venue; Music Venue; Rock Club
+
+cluster 12 (15 training categories): Hobby Store; Arts and Crafts Store; Flower Store; Gift Store; Bicycle Store; Pet Supplies Store; Music Store; Camera Store; Electronics Store; Furniture and Home Store; Board Store; Eyecare Store; Antique Store; Cosmetics Store; Toy Store
+
+cluster 13 (15 training categories): College Quad; Law School; College Gym; College Cafeteria; College Classroom; University; College Football Field; College Rec Center; College Theater; Community College; College Lab; College Stadium; College Baseball Diamond; College and University; College Track
+
+cluster 14 (5 training categories): Resort; Hostel; Hotel; Campground; Motel
+
+cluster 15 (6 training categories): Temple; Mosque; Church; Spiritual Center; Shrine; Synagogue
+
+cluster 16 (10 training categories): Train; Moving Target; Taxi; Boat or Ferry; Track; Road; Parking; Golf Course; Bike Rental; Bus Line
+
+cluster 17 (7 training categories): Movie Theater; Opera House; Multiplex; Theater; Indie Theater; Indie Movie Theater; Auditorium
+
+cluster 18 (7 training categories): Airport Food Court; Plane; Airport Tram Station; Airport Terminal; Airport Lounge; Airport; Airport Gate
+
+cluster 19 (5 training categories): Tanning Salon; Hair Salon; Spa; Tattoo Parlor; Nail Salon
+
+cluster 20 (3 training categories): Fish Market; Farmers Market; Fish and Chips Shop
+
+cluster 21 (6 training categories): Mac and Cheese Joint; Fried Chicken Joint; Hot Dog Joint; Burger Joint; Wings Joint; BBQ Joint
+
+cluster 22 (17 training categories): Gluten-Free Restaurant; Cuban Restaurant; Fast Food Restaurant; Falafel Restaurant; Dim Sum Restaurant; New American Restaurant; Vegan and Vegetarian Restaurant; Cajun and Creole Restaurant; Gastropub; Molecular Gastronomy Restaurant; Salad Restaurant; Paella Restaurant; Arepa Restaurant; Southern Food Restaurant; Caribbean Restaurant; Seafood Restaurant; Burrito Restaurant
+
+cluster 23 (13 training categories): College Technology Building; College Science Building; College Math Building; College Residence Hall; College Auditorium; Fraternity House; Sorority House; College Academic Building; College Communications Building; College History Building; College Engineering Building; College Arts Building; College Administrative Building
+
+cluster 24 (16 training categories): Structure; Volcano; Surf Spot; Roof Deck; River; Historic and Protected Site; Hot Spring; Stable; Monument; Other Great Outdoors; Mountain; Scenic Lookout; Hiking Trail; Bridge; Plaza; Landmarks and Outdoors
+
+cluster 25 (4 training categories): Daycare; Pet Service; Photography Lab; Animal Shelter
+
+cluster 26 (6 training categories): Breakfast Spot; Sandwich Spot; Bed and Breakfast; Bakery; Food Truck; Cafeteria
+
+cluster 27 (11 training categories): Bagel Shop; Health Food Store; Wine Store; Cheese Store; Liquor Store; Gourmet Store; Grocery Store; Food and Beverage Retail; Butcher; Candy Store; Donut Shop
+
+cluster 28 (4 training categories): Bank; Credit Union; Flea Market; Market
+
+cluster 29 (4 training categories): Nursery School; Elementary School; Middle School; High School
+
+cluster 30 (11 training categories): Recycling Facility; Financial or Legal Service; Storage Facility; Tech Startup; Factory; Laundry Service; Office; Design Studio; Business and Professional Services; Event Space; Convention Center
+
+cluster 31 (5 training categories): Travel Lounge; Tourist Information and Service; Travel Agency; Travel and Transportation; General Travel
+
+cluster 32 (5 training categories): Automotive Shop; Car Wash and Detail; Car Dealership; Motorcycle Dealership; Rental Car Location
+
+cluster 33 (5 training categories): Ski Chairlift; Ski Trail; Ski Resort and Area; Ski Chalet; Ski Lodge
+
+cluster 34 (4 training categories): Basketball Court; College Basketball Court; Swimming Pool; Tennis Court
+
+cluster 35 (5 training categories): Police Station; Polling Place; City; Fire Station; Military Base
+
+cluster 36 (3 training categories): Night Club; Nightlife Spot; Other Nightlife
+
+cluster 37 (4 training categories): Non-Profit Organization; Trade School; Education; Assisted Living
+
+cluster 38 (7 training categories): Radio Station; Bus Station; Fuel Station; Metro Station; Rail Station; Light Rail Station; Pier
+
+cluster 39 (3 training categories): College Bookstore; Library; College Library
+
+cluster 40 (5 training categories): Post Office; Courthouse; Capitol Building; Government Building; Embassy or Consulate
+
+cluster 41 (8 training categories): Casino; Fair; Amusement Park; Arcade; Bowling Alley; General Entertainment; Strip Club; Arts and Entertainment
+
+cluster 42 (10 training categories): Korean Restaurant; Filipino Restaurant; Chinese Restaurant; Sushi Restaurant; Malay Restaurant; Asian Restaurant; Noodle Restaurant; Japanese Restaurant; Vietnamese Restaurant; Thai Restaurant
+
+cluster 43 (8 training categories): Shoe Store; Children's Clothing Store; Clothing Store; Men's Store; Lingerie Store; Jewelry Store; Women's Store; Bridal Store
+
+cluster 44 (3 training categories): Cupcake Shop; Ice Cream Parlor; Dessert Shop
+
+cluster 45 (4 training categories): Apartment or Condo; Funeral Home; Home (private); Cemetery
+
+cluster 46 (23 training categories): Australian Restaurant; Italian Restaurant; Diner; Eastern European Restaurant; Mexican Restaurant; Spanish Restaurant; Dumpling Restaurant; German Restaurant; Steakhouse; Deli; Middle Eastern Restaurant; Scandinavian Restaurant; Restaurant; Turkish Restaurant; American Restaurant; Restaurant; Greek Restaurant; Pizzeria; French Restaurant; Swiss Restaurant; Afghan Restaurant; Indian Restaurant; Mediterranean Restaurant
+
+cluster 47 (6 training categories): Garden; Neighborhood; Sculpture Garden; Farm; Garden Center; Island
+
+cluster 48 (9 training categories): Dance Studio; Sports and Recreation; Water Park; Race Track; Gym Pool; Yoga Studio; Gym and Studio; Gym; Martial Arts Dojo
+
+cluster 49 (4 training categories): Baseball Field; Soccer Field; Hockey Field; Skating Rink
+
