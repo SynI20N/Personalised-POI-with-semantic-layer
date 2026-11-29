@@ -30,6 +30,7 @@ import tensorflow.compat.v1 as tf  # [CHANGED C1] upstream: import tensorflow as
 tf.disable_v2_behavior()
 import src.process_TEMN_data as process_TEMN_data
 import src.run_log as run_log  # [CHANGED C13] new: run log in results/runs.jsonl
+import src.full_ranking as full_ranking  # [CHANGED C25] new: full ranking on the split of src/make_split.py
 
 # Example for NYC (the folder must also hold poi2_xy and tlda_model_file):
 #   python src/main_TEMN.py --data_dir data/processed/nyc --data_file data_nyc_val
@@ -57,6 +58,11 @@ parser.add_argument("--distance", default="log1p", choices=["log1p", "km"])  # [
 # [CHANGED C23/C24] Semantic TEMN inputs; the defaults give base TEMN. (mu is --id_drop, in `class args`.)
 parser.add_argument("--sem_file", type=str, default=None)               # in data_dir: poi_semantic.npy (encoder) or poi_onehot.npy (one-hot)
 parser.add_argument("--tlda_file", type=str, default='tlda_model_file')  # tlda_model_file_semantic_K50 = TLDA on clusters
+# [CHANGED C25] "full" (proposal 5.2): --data_dir is the split folder of src/make_split.py and --data_file its
+# data_<city>_warm_val. Early stopping still uses the sampled-100 warm-val groups (D27); full-ranking warm-val is
+# logged at every evaluation, and the best weights are scored with full ranking on warm_test, cold_val, cold_test and
+# mixed_test, and with sampled-100 on warm_test. "sampled" = only the TEMN paper's 1 positive + 100 negatives.
+parser.add_argument("--eval", default="sampled", choices=["sampled", "full"])
 
 
 
@@ -123,6 +129,7 @@ class args:
     eta = 0.4 # paper uses 0.4  / geographic module weight parameter   [CHANGED C5/C14] new: weight of s_geo in Eq. 19
     id_drop = 0.0             # [CHANGED C23] mu: probability that a POI's ID vector is dropped in a training step (only with --sem_file)
     scaling_sem = 0.1 # s * Wev scaling factor in ~q_v
+    neg_own_memory = False    # [CHANGED C26] True: the training negative uses its own r_uv (as at test), not the positive's
 
 ar = args()
 
@@ -142,6 +149,10 @@ print("settings:", vars(cli), hyperparameters)
 
 user_num = num_users
 item_num = num_items
+if cli.eval == "full":
+    # [CHANGED C25] cold POIs are not in poi2_xy (warm only), but they are scored: every POI id needs a row
+    poi_xy_all = full_ranking.load_all_coordinates(DATA_DIR)
+    item_num = max(item_num, len(poi_xy_all))
 
 # [CHANGED C23] per-POI semantic table (row = poi_id): poi_semantic.npy or poi_onehot.npy; no --sem_file = base TEMN
 sem_table = None
@@ -224,7 +235,12 @@ for epoch in range(1, cli.max_epochs + 1):  # [CHANGED C17] upstream: for it in 
     # save the weights if NDCG@10 improved by more than min_delta, stop after `patience` evaluations
     # in a row without such a gain
     if epoch % cli.eval_every == 0 or epoch == cli.max_epochs:
+        # early stopping always uses the sampled-100 groups of --data_file (warm-val with --eval full), D27
         val_metrics = run_log.ranking_metrics(evaluate(all_test_data))
+        if cli.eval == "full":   # [CHANGED C25] full-ranking warm-val: logged only, not used for stopping (D27)
+            full_val_ranks = full_ranking.rank_targets(sess, model, DATA_DIR, "warm_val", neg_sampler, poi_xy_all,
+                                                       ar.max_p_num)
+            val_metrics.update({f"full_{name}": value for name, value in run_log.ranking_metrics(full_val_ranks).items()})
         val_curve.append({"epoch": epoch, **val_metrics})
         if val_metrics["NDCG@10"] > best_ndcg + cli.min_delta:
             best_ndcg, best_epoch, evals_without_gain = val_metrics["NDCG@10"], epoch, 0
@@ -279,6 +295,33 @@ for k in (5, 10):
     ndcg = np.where(hit, 1.0 / np.log2(ranks + 2), 0.0)
     print(f"HR@{k}: {hit.mean():.4f}   NDCG@{k}: {ndcg.mean():.4f}")
 
+# [CHANGED C25] full ranking of the test settings with the restored best weights. The sampled ranks above stay the
+# run's "metrics" (the paper's protocol on --data_file, i.e. warm-val); the full-ranking results go to "full_ranking".
+full_results = {}
+if cli.eval == "full":
+    for setting in ("warm_test", "cold_val", "cold_test", "mixed_test"):
+        setting_ranks = full_ranking.rank_targets(sess, model, DATA_DIR, setting, neg_sampler, poi_xy_all, ar.max_p_num)
+        ranks_file = run_log.save_ranks(f"{run_id}_{setting}", setting_ranks)
+        full_results[setting] = {"n_targets": len(setting_ranks), **run_log.ranking_metrics(setting_ranks),
+                                 "ranks_file": str(ranks_file.relative_to(run_log.BASE_PATH))}
+        print(f"full ranking {setting}: {full_results[setting]}")
+
+# [CHANGED C25] the paper's protocol (1 positive + 100 sampled negatives) on warm-val AND warm-test, for continuity
+# with the paper. Only defined for warm targets (the paper has no cold POIs). Loading the test file here does not touch
+# training (process_fun has its own random streams), and its 100 negatives are fixed by the seed as before.
+sampled_results = {}
+if cli.eval == "full":
+    sampled_results["warm_val"] = run_log.ranking_metrics(ranks)   # = the run's "metrics" (old loop above)
+    warm_test_groups = process_TEMN_data.process_fun(full_ranking.SETTINGS["warm_test"][0], data_dir=DATA_DIR,
+                                                     seed=cli.seed, tlda_file=cli.tlda_file)[4]
+    sampled_ranks = evaluate(warm_test_groups)
+    ranks_file = run_log.save_ranks(f"{run_id}_sampled_warm_test", sampled_ranks)
+    sampled_results["warm_test"] = {"n_targets": len(sampled_ranks), **run_log.ranking_metrics(sampled_ranks),
+                                    "ranks_file": str(ranks_file.relative_to(run_log.BASE_PATH))}
+    print(f"sampled-100 warm_val: {sampled_results['warm_val']}\nsampled-100 warm_test: {sampled_results['warm_test']}")
+
 run_log.log_run(run_id, "TEMN", {**vars(cli), "hyperparameters": hyperparameters,
                                  "n_candidates": len(all_test_data[0])},
-                ranks, extra={"epoch_costs": epoch_costs, "val_curve": val_curve, "best_epoch": best_epoch})
+                ranks, extra={"epoch_costs": epoch_costs, "val_curve": val_curve, "best_epoch": best_epoch,
+                              "full_ranking": full_results,      # [CHANGED C25] both {} unless --eval full
+                              "sampled": sampled_results})

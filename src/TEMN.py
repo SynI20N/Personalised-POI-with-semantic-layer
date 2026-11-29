@@ -264,8 +264,16 @@ class TEMN(basemodel):
                 # as the paper describes (4.2.3: it "empirically" worked better).
                 final_layer = self._composition_layer(self.user_emb, self.item_emb,
                                                       selected_memory=self.selected_memory)
+                # [CHANGED C26] --neg_own_memory 1: the negative gets its own r from key p_u * q_neg, as every
+                # candidate does at test time. Reusing the positive's r leaks the positive into the target point
+                # (shortcut, STATUS finding 12). Default False = authors' design; no op is added then.
+                if self.args.neg_own_memory:
+                    key_neg = tf.multiply(self.user_emb, self.item_emb_neg)
+                    memory_neg = tf.matmul(tf.nn.softmax(tf.matmul(key_neg, self.user_item_key)), self.memories)
+                else:
+                    memory_neg = self.selected_memory
                 final_layer_neg = self._composition_layer(self.user_emb, self.item_emb_neg,
-                                                          selected_memory=self.selected_memory)
+                                                          selected_memory=memory_neg)
                 # [CHANGED C5] upstream defined `self.predict_op = tf.squeeze(final_layer)` here (memory score
                 # only); it now comes after the geography part, below.
                 # Memory hinge loss (Eq. 7): max(0, s_neg - s_pos + margin lamb_m), summed over the batch
