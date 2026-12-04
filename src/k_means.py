@@ -1,6 +1,6 @@
 # There are 1279 category embeddings, each represents a foursqaure category path. Since its a cetegory tree
 # We cna shoose k based on the number of nodes in layer n, st, n controls the
-# granularity of the clusters 
+# granularity of the clusters
 from collections import Counter
 import numpy as np
 
@@ -8,15 +8,14 @@ import pandas as pd
 from collections import defaultdict
 
 PARQUET_PATH = "data/raw/categories_000000.parquet"
-pd.set_option('display.max_columns', None)
-pd.set_option('display.max_rows', None)
-pd.set_option('display.width', None)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.max_rows", None)
+pd.set_option("display.width", None)
 
 # Optional: Prevent long strings inside individual cells from being cut off
-pd.set_option('display.max_colwidth', None)
+pd.set_option("display.max_colwidth", None)
 df = pd.read_parquet(r"data\raw\categories_000000.parquet")
 print(df.head())
-
 
 
 import pandas as pd
@@ -53,30 +52,22 @@ for _, row in df.iterrows():
         parent_id = category_id
 
 # Find terminal categories
-leaves = {
-    node_id for node_id in nodes
-    if not children[node_id]
-}
+leaves = {node_id for node_id in nodes if not children[node_id]}
+
 
 # Count descendant leaves for each node
 def count_leaves(node_id):
     if node_id in leaves:
         return 1
 
-    return sum(
-        count_leaves(child)
-        for child in children[node_id]
-    )
+    return sum(count_leaves(child) for child in children[node_id])
+
 
 for node_id, node in nodes.items():
     node["leaf_count"] = count_leaves(node_id)
 
 # Count nodes per layer
-layer_counts = (
-    pd.DataFrame(nodes.values())
-    .groupby("depth")
-    .size()
-)
+layer_counts = pd.DataFrame(nodes.values()).groupby("depth").size()
 
 print("Nodes per layer:")
 print(layer_counts)
@@ -103,22 +94,24 @@ import plotly.graph_objects as go
 
 plot_data = pd.DataFrame(nodes.values())
 
-fig = go.Figure(go.Icicle(
-    ids=plot_data["id"],
-    labels=plot_data["label"],
-    parents=plot_data["parent"],
-    values=plot_data["leaf_count"],
-    branchvalues="total",
-    customdata=plot_data[["depth", "leaf_count"]],
-    hovertemplate=(
-        "<b>%{label}</b><br>"
-        "Depth: %{customdata[0]}<br>"
-        "Descendant leaves: %{customdata[1]}"
-        "<extra></extra>"
-    ),
-    tiling=dict(orientation="v"),
-    maxdepth=3,
-))
+fig = go.Figure(
+    go.Icicle(
+        ids=plot_data["id"],
+        labels=plot_data["label"],
+        parents=plot_data["parent"],
+        values=plot_data["leaf_count"],
+        branchvalues="total",
+        customdata=plot_data[["depth", "leaf_count"]],
+        hovertemplate=(
+            "<b>%{label}</b><br>"
+            "Depth: %{customdata[0]}<br>"
+            "Descendant leaves: %{customdata[1]}"
+            "<extra></extra>"
+        ),
+        tiling=dict(orientation="v"),
+        maxdepth=3,
+    )
+)
 
 fig.update_layout(
     title="Foursquare Category Taxonomy",
@@ -225,5 +218,3 @@ def cluster_embeddings(
     result["cluster"] = labels
 
     return result
-
-

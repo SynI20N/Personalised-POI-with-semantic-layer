@@ -3,6 +3,7 @@
 xz331@cam.ac.uk
 abnerzxzhao@tencent.com
 """
+
 # ---------------------------------------------------------------------------------------------
 # TEMN model (Zhou, Mascolo, Zhao, KDD 2019), adapted from https://github.com/XiaoZHOUCAM/TEMN
 #
@@ -21,9 +22,11 @@ abnerzxzhao@tencent.com
 #   [NOTE Nn]     authors' code kept as it is, but worth knowing (a quirk or a deviation from the paper)
 # ---------------------------------------------------------------------------------------------
 from __future__ import division
+
 # [CHANGED C1] upstream: `import tensorflow as tf` (TF 1.12). The TF1 graph/session API is kept
 # and runs on TF 2.x through the compat module, so the model itself is unchanged.
 import tensorflow.compat.v1 as tf
+
 tf.disable_v2_behavior()
 # [CHANGED C4] upstream: `from basemodel import basemodel`; now imported as a package from the repo root
 from src.basemodel import basemodel
@@ -40,7 +43,7 @@ class TEMN(basemodel):
     """
 
     def __init__(self, num_users, num_items, args, sem_table=None):
-        print('creating my TEMN!')
+        print("creating my TEMN!")
         self.num_users = num_users
         self.num_items = num_items
         self.graph = tf.Graph()
@@ -57,11 +60,11 @@ class TEMN(basemodel):
         self.sem_table = sem_table
 
         self.initializer = self._get_initializer()
+        self._create_model_inputs()
         self._set_opt()
-        self._creat_model_inputs()
         self._build_list_network()
 
-    def get_list_feed_dict(self, batch, mode='training'):
+    def get_list_feed_dict(self, batch, mode="training"):
         # Turns a batch of tuples (built by process_TEMN_data) into placeholder values.
         #   training tuple: (u, positive POI, dist(u, pos), history, negative POI, TLDA topics of u, dist(u, neg))
         #   test tuple:     (u, candidate POI, dist(u, cand), history); a test group is 1 positive + negatives
@@ -78,7 +81,7 @@ class TEMN(basemodel):
                     cur_all_ii[j] = x_all_item[j]
             return cur_all_ii
 
-        if mode == 'training':
+        if mode == "training":
             user_input = [x[0] for x in batch]
             item_input = [x[1] for x in batch]
             uindist = [x[2] for x in batch]
@@ -102,7 +105,7 @@ class TEMN(basemodel):
                 self.DIST_neg: uindistneg,  # distance from user to negative POI
                 # [NOTE N4] fed, but no op in the graph uses self.dropout: TEMN has no dropout.
                 # (Do not confuse it with the q_v dropout p of Semantic TEMN, which is still to be added.)
-                self.dropout: self.args.dropout
+                self.dropout: self.args.dropout,
             }
             # [CHANGED C23] ID dropout mu, fed in training only; test keeps the default 0 (no dropout)
             if self.sem_table is not None:
@@ -121,38 +124,42 @@ class TEMN(basemodel):
                 self.L: ll,
                 self.DIST: uindist,
                 self.all_items: all_items_data,
-                self.dropout: 1
+                self.dropout: 1,
             }
         feed_dict[self.learn_rate] = self.args.learn_rate
         return feed_dict
 
-    def _creat_model_inputs(self):
-        self.user_input = tf.placeholder(tf.int32, shape=[None], name='user')
-        self.item_input = tf.placeholder(tf.int32, shape=[None], name='item')
-        self.item_input_neg = tf.placeholder(tf.int32, shape=[None], name='item_neg')
-        self.input_type = tf.placeholder(tf.int32, shape=[None], name='type')
-        self.dropout = tf.placeholder(tf.float32, name='dropout')
-        self.label = tf.placeholder(tf.float32, shape=[None, self.args.topic_num], name='labels')
+    def _create_model_inputs(self):
+        self.user_input = tf.placeholder(tf.int32, shape=[None], name="user")
+        self.item_input = tf.placeholder(tf.int32, shape=[None], name="item")
+        self.item_input_neg = tf.placeholder(tf.int32, shape=[None], name="item_neg")
+        self.input_type = tf.placeholder(tf.int32, shape=[None], name="type")
+        self.dropout = tf.placeholder(tf.float32, name="dropout")
+        self.label = tf.placeholder(
+            tf.float32, shape=[None, self.args.topic_num], name="labels"
+        )
 
-        self.learn_rate = tf.placeholder(tf.float32, name='learn_rate')
-        self.L = tf.placeholder(tf.float32, shape=[None], name='L')
-        self.DIST = tf.placeholder(tf.float32, shape=[None], name='DIST')
-        self.DIST_neg = tf.placeholder(tf.float32, shape=[None], name='DIST_neg')
-        self.all_items = tf.placeholder(tf.int32, shape=[None, self.args.max_p_num], name="HISTORY")
+        self.learn_rate = tf.placeholder(tf.float32, name="learn_rate")
+        self.L = tf.placeholder(tf.float32, shape=[None], name="L")
+        self.DIST = tf.placeholder(tf.float32, shape=[None], name="DIST")
+        self.DIST_neg = tf.placeholder(tf.float32, shape=[None], name="DIST_neg")
+        self.all_items = tf.placeholder(
+            tf.int32, shape=[None, self.args.max_p_num], name="HISTORY"
+        )
         self.batch_size = tf.shape(self.item_input)[0]
 
-    def _composition_layer(self, user_emb, item_emb, dist='L2', selected_memory=None):
+    def _composition_layer(self, user_emb, item_emb, dist="L2", selected_memory=None):
         # Memory score s_m (Eq. 6): minus the distance between q_v and p_u + r_uv (TransE-style).
         # [NOTE N3] the paper squares the distance (||.||_2^2); the code uses sqrt(sum of squares + 1e-3),
         # i.e. the distance itself. Same order of POIs for s_m alone, but a different scale once
         # eta * s_geo is added (Eq. 19) and inside the hinge loss.
         energy = item_emb - (user_emb + selected_memory)
-        if 'L2' in dist:
-            final_layer = -tf.sqrt(tf.reduce_sum(tf.square(energy), 1) + 1E-3)
-        elif 'L1' in dist:
+        if "L2" in dist:
+            final_layer = -tf.sqrt(tf.reduce_sum(tf.square(energy), 1) + 1e-3)
+        elif "L1" in dist:
             final_layer = -tf.reduce_sum(tf.abs(energy), 1)
         else:
-            raise Exception('Please specify distance metric')
+            raise Exception("Please specify distance metric")
         final_layer = tf.reshape(final_layer, [-1, 1])
         return final_layer
 
@@ -164,52 +171,87 @@ class TEMN(basemodel):
         key_attention = tf.squeeze(tf.matmul(_key, memory_key))
         key_attention = tf.nn.softmax(key_attention)
         selected_memory = tf.matmul(key_attention, self.memory_value)
-        final_layer = self._composition_layer(user_emb, item_emb, selected_memory=selected_memory)
+        final_layer = self._composition_layer(
+            user_emb, item_emb, selected_memory=selected_memory
+        )
         return final_layer
 
     def _build_list_network(self):
         stddev = self.stddev
-        with tf.variable_scope('embedding_layer', initializer=self.initializer):
-            with tf.device('/cpu:0'):
+        with tf.variable_scope("embedding_layer", initializer=self.initializer):
+            with tf.device("/cpu:0"):
                 # ---- Memory network parameters (paper 4.2.2): keys K [d x h] and memory slots M [h x d]
                 self.user_item_key = tf.Variable(
                     tf.random_normal(
-                        [self.args.embedding_size, self.num_mem],
-                        stddev=stddev))
+                        [self.args.embedding_size, self.num_mem], stddev=stddev
+                    )
+                )
                 self.memories = tf.Variable(
                     tf.random_normal(
-                        [self.num_mem, self.args.embedding_size],
-                        stddev=stddev))
+                        [self.num_mem, self.args.embedding_size], stddev=stddev
+                    )
+                )
 
                 # ---- POI embeddings q_v (paper 4.2.1): one learned row per POI id.
                 # This is the table Semantic TEMN changes to  q~_v = m_v * q_v + W e_v  (proposal Eq. 2).
-                self.item_embeddings = tf.get_variable('item_emb', [self.num_items + 1, self.args.embedding_size],
-                                                       initializer=self.initializer)
-                # [CHANGED C23] Semantic TEMN (proposal Eq. 2): q~_v = m_v * q_v + W e_v for every POI row.
+                self.item_embeddings = tf.get_variable(
+                    "item_emb",
+                    [self.num_items + 1, self.args.embedding_size],
+                    initializer=self.initializer,
+                )
+                # [CHANGED C23] Semantic TEMN (proposal Eq. 2): q~_v = m_v * q_v + W @ e_v for every POI row.
                 # Without a semantic table no op is added, so the graph is exactly base TEMN.
                 poi_vectors = self.item_embeddings
                 if self.sem_table is not None:
                     # e_v per POI (frozen), row = poi_id; keep the model's num_items + 1 rows
-                    sem_table = tf.constant(self.sem_table[:self.num_items + 1], dtype=tf.float32)
+                    sem_table = tf.constant(
+                        self.sem_table[: self.num_items + 1], dtype=tf.float32
+                    )
                     # W maps e_v (384 encoder / one column per category for one-hot) to the 50-d POI space
-                    self.W_sem = tf.get_variable('W_sem', [self.sem_table.shape[1], self.args.embedding_size],
-                                                 initializer=self.initializer)
+                    self.W_sem = tf.get_variable(
+                        "W_sem",
+                        [self.sem_table.shape[1], self.args.embedding_size],
+                        initializer=self.initializer,
+                    )
                     # m_v: in training each POI's q_v is dropped with probability mu (redrawn every step),
                     # so the model also learns to rank from W e_v alone, as for a cold POI. Default 0 = test.
-                    self.id_drop = tf.placeholder_with_default(0.0, shape=[], name='id_drop')
-                    id_keep = tf.cast(tf.random_uniform([self.num_items + 1, 1]) >= self.id_drop, tf.float32)
-                   # ** We rescale the meaning vector to to scaling factor s, previous runs made Wev dominate the loss and W parameters grew too large dominating also q_v
-                    # We additonaly do l2 normalisation to Wev ev, sicnce simple 0.1 didnt prevent the weights from expoding in later epochs.
-                    poi_vectors = id_keep * self.item_embeddings + self.args.scaling_sem * tf.nn.l2_normalize(tf.matmul(sem_table, self.W_sem), axis=1)                
-                self.all_items_emb = tf.nn.embedding_lookup(poi_vectors, self.all_items)      # history [B, P, d]
-                self.item_emb = tf.nn.embedding_lookup(poi_vectors, self.item_input)          # positive / candidate [B, d]
-                self.item_emb_neg = tf.nn.embedding_lookup(poi_vectors, self.item_input_neg)  # negative [B, d]
-                
+                    self.id_drop = tf.placeholder_with_default(
+                        0.0, shape=[], name="id_drop"
+                    )
+                    id_keep = tf.cast(
+                        tf.random_uniform([self.num_items + 1, 1]) >= self.id_drop,
+                        tf.float32,
+                    )
+                    # We rescale the meaning vector by scaling factor s, previous runs made Wev 
+                    # dominate the loss and W parameters grew too large dominating also q_v
+                    # We additionally do l2 normalisation to the meaning vector, since simple scaling didn't 
+                    # prevent the weights from expoding in later epochs.
+                    poi_vectors = (
+                        id_keep * self.item_embeddings
+                        + self.args.scaling_sem
+                        * tf.nn.l2_normalize(tf.matmul(sem_table, self.W_sem), axis=1)
+                    )
+                self.all_items_emb = tf.nn.embedding_lookup(
+                    poi_vectors, self.all_items
+                )  # history [B, P, d]
+                self.item_emb = tf.nn.embedding_lookup(
+                    poi_vectors, self.item_input
+                )  # positive / candidate [B, d]
+                self.item_emb_neg = tf.nn.embedding_lookup(
+                    poi_vectors, self.item_input_neg
+                )  # negative [B, d]
+
                 # ---- Geography parameters (paper 4.5), one scalar each:
                 #      rho_u = dis_W[u], b_u = dis_b[u], rho_v = dis_W_item[v]  (all tied to ids)
-                self.dis_W = tf.get_variable("W", [self.num_users + 1, 1], initializer=self.initializer)
-                self.dis_b = tf.get_variable("b", [self.num_users + 1, 1], initializer=self.initializer)
-                self.dis_W_item = tf.get_variable("W_item", [self.num_items + 1, 1], initializer=self.initializer)
+                self.dis_W = tf.get_variable(
+                    "W", [self.num_users + 1, 1], initializer=self.initializer
+                )
+                self.dis_b = tf.get_variable(
+                    "b", [self.num_users + 1, 1], initializer=self.initializer
+                )
+                self.dis_W_item = tf.get_variable(
+                    "W_item", [self.num_items + 1, 1], initializer=self.initializer
+                )
 
                 if self.args.constraint:
                     # Keep embeddings inside the unit ball (metric learning, as in LRML/CML).
@@ -218,7 +260,9 @@ class TEMN(basemodel):
                     # history vector to about 1/10 of its norm. axes=-1 (= 2) clips each POI vector, as for the
                     # positive and negative below ([B, d], where axes=1 is already the last axis).
                     # Must stay above the transpose below, after which the last axis is P.
-                    self.all_items_emb = tf.clip_by_norm(self.all_items_emb, 1.0, axes=-1) # clipping changed to row level rather than column level
+                    self.all_items_emb = tf.clip_by_norm(
+                        self.all_items_emb, 1.0, axes=-1
+                    )  # clipping changed to row level rather than column level
                     self.item_emb = tf.clip_by_norm(self.item_emb, 1.0, axes=1)
                     self.item_emb_neg = tf.clip_by_norm(self.item_emb_neg, 1.0, axes=1)
 
@@ -239,20 +283,28 @@ class TEMN(basemodel):
                 # which overwrote the clipped positive with the raw one, so positives (and every test candidate)
                 # were unclipped while training negatives were clipped. Line removed.
 
-
-
-                #self.item_emb = tf.nn.embedding_lookup(self.item_embeddings, self.item_input)
+                # self.item_emb = tf.nn.embedding_lookup(self.item_embeddings, self.item_input)
 
                 # ---- TLDA link (paper 4.4, Eq. 12-14): predict the user's TLDA topic mixture (self.label)
                 # from p_u with one softmax layer. This term only shapes the embeddings during training;
                 # it is not part of the ranking score.
                 self.user_topic_W = tf.Variable(
-                    tf.random_normal([self.args.embedding_size, self.args.topic_num], stddev=stddev))
-                self.user_topic_b = tf.Variable(tf.random_normal([self.args.topic_num], stddev=stddev))
-                self.topic_out = tf.matmul(self.user_emb, self.user_topic_W) + self.user_topic_b
+                    tf.random_normal(
+                        [self.args.embedding_size, self.args.topic_num], stddev=stddev
+                    )
+                )
+                self.user_topic_b = tf.Variable(
+                    tf.random_normal([self.args.topic_num], stddev=stddev)
+                )
+                self.topic_out = (
+                    tf.matmul(self.user_emb, self.user_topic_W) + self.user_topic_b
+                )
                 self.predict_topic = tf.nn.softmax(self.topic_out)
                 self.topic_cost = tf.reduce_sum(
-                    tf.nn.softmax_cross_entropy_with_logits(logits=self.topic_out, labels=self.label))
+                    tf.nn.softmax_cross_entropy_with_logits(
+                        logits=self.topic_out, labels=self.label
+                    )
+                )
 
                 # ---- Key-value memory read (Eq. 3-5):
                 # key e_uv = p_u * q_v; attention = softmax(e_uv K); relation r_uv = attention M
@@ -262,35 +314,61 @@ class TEMN(basemodel):
                 self.selected_memory = tf.matmul(self.key_attention, self.memories)
                 # ---- Memory scores (Eq. 6). The negative reuses the POSITIVE pair's relation vector r_uv,
                 # as the paper describes (4.2.3: it "empirically" worked better).
-                final_layer = self._composition_layer(self.user_emb, self.item_emb,
-                                                      selected_memory=self.selected_memory)
+                final_layer = self._composition_layer(
+                    self.user_emb, self.item_emb, selected_memory=self.selected_memory
+                )
                 # [CHANGED C26] --neg_own_memory 1: the negative gets its own r from key p_u * q_neg, as every
                 # candidate does at test time. Reusing the positive's r leaks the positive into the target point
                 # (shortcut, STATUS finding 12). Default False = authors' design; no op is added then.
                 if self.args.neg_own_memory:
                     key_neg = tf.multiply(self.user_emb, self.item_emb_neg)
-                    memory_neg = tf.matmul(tf.nn.softmax(tf.matmul(key_neg, self.user_item_key)), self.memories)
+                    memory_neg = tf.matmul(
+                        tf.nn.softmax(tf.matmul(key_neg, self.user_item_key)),
+                        self.memories,
+                    )
                 else:
                     memory_neg = self.selected_memory
-                final_layer_neg = self._composition_layer(self.user_emb, self.item_emb_neg,
-                                                          selected_memory=memory_neg)
+                final_layer_neg = self._composition_layer(
+                    self.user_emb, self.item_emb_neg, selected_memory=memory_neg
+                )
                 # [CHANGED C5] upstream defined `self.predict_op = tf.squeeze(final_layer)` here (memory score
                 # only); it now comes after the geography part, below.
                 # Memory hinge loss (Eq. 7): max(0, s_neg - s_pos + margin lamb_m), summed over the batch
-                self.mem_cost = tf.reduce_sum(tf.nn.relu((tf.squeeze(final_layer_neg - final_layer) + self.lamb_m)))
+                self.mem_cost = tf.reduce_sum(
+                    tf.nn.relu(
+                        (tf.squeeze(final_layer_neg - final_layer) + self.lamb_m)
+                    )
+                )
 
                 # ---- Geography (Eq. 17-18). DIST / DIST_neg = distance from the user's centre c_u to the
                 # positive / negative POI, computed in process_TEMN_data (see [CHANGED C7] there).
-                self.dis_W_emb = tf.squeeze(tf.nn.embedding_lookup(self.dis_W, self.user_input))
-                self.dis_b_emb = tf.squeeze(tf.nn.embedding_lookup(self.dis_b, self.user_input))
-                self.dist_W_item_emb = tf.squeeze(tf.nn.embedding_lookup(self.dis_W_item, self.item_input))
-                self.dist_W_item_emb_neg = tf.squeeze(tf.nn.embedding_lookup(self.dis_W_item, self.item_input_neg))
+                self.dis_W_emb = tf.squeeze(
+                    tf.nn.embedding_lookup(self.dis_W, self.user_input)
+                )
+                self.dis_b_emb = tf.squeeze(
+                    tf.nn.embedding_lookup(self.dis_b, self.user_input)
+                )
+                self.dist_W_item_emb = tf.squeeze(
+                    tf.nn.embedding_lookup(self.dis_W_item, self.item_input)
+                )
+                self.dist_W_item_emb_neg = tf.squeeze(
+                    tf.nn.embedding_lookup(self.dis_W_item, self.item_input_neg)
+                )
                 # s_geo = rho_u * d + b_u + rho_v * d = (rho_u + rho_v) * d + b_u   (Eq. 17)
-                self.Wis = (self.dis_W_emb * self.DIST + self.dis_b_emb + self.dist_W_item_emb * self.DIST)
+                self.Wis = (
+                    self.dis_W_emb * self.DIST
+                    + self.dis_b_emb
+                    + self.dist_W_item_emb * self.DIST
+                )
                 self.Wis_neg = (
-                            self.dis_W_emb * self.DIST_neg + self.dis_b_emb + self.dist_W_item_emb_neg * self.DIST_neg)
+                    self.dis_W_emb * self.DIST_neg
+                    + self.dis_b_emb
+                    + self.dist_W_item_emb_neg * self.DIST_neg
+                )
                 # Geography hinge loss (Eq. 18) with margin lamb_d
-                self.dist_cost = tf.reduce_sum(tf.nn.relu((self.lamb_d - self.Wis + self.Wis_neg)))
+                self.dist_cost = tf.reduce_sum(
+                    tf.nn.relu((self.lamb_d - self.Wis + self.Wis_neg))
+                )
 
                 # [CHANGED C5] upstream: self.predict_op = tf.squeeze(final_layer) -- the memory score only,
                 # so the geography module was trained (dist_cost) but never used to rank POIs.
@@ -300,27 +378,26 @@ class TEMN(basemodel):
                 # b_u is the same for every candidate of a user and cancels in the pairwise
                 # loss: Wis - Wis_neg = (rho_u+rho_v)*d_v - (rho_u+rho_j)*d_j, so it never
                 # changes a ranking.
-                self.predict_op = tf.squeeze(final_layer, axis=1) + self.args.eta * self.Wis
+                self.predict_op = (
+                    tf.squeeze(final_layer, axis=1) + self.args.eta * self.Wis
+                )
 
                 # ---- Joint objective (Eq. 20): ratio1 = topic weight (paper: varsigma), ratio2 = geography
                 # weight (paper: epsilon), plus L2 on every trainable variable (the 'bias' filter matches no name).
-                self.cost = self.mem_cost + self.topic_cost * self.ratio1 + self.dist_cost * self.ratio2
+                self.cost = (
+                    self.mem_cost
+                    + self.topic_cost * self.ratio1
+                    + self.dist_cost * self.ratio2
+                )
                 if self.args.l2_reg > 0:
                     vars = tf.trainable_variables()
-                    lossL2 = tf.add_n([tf.nn.l2_loss(v) for v in vars if 'bias' not in v.name]) * self.args.l2_reg
+                    lossL2 = (
+                        tf.add_n(
+                            [tf.nn.l2_loss(v) for v in vars if "bias" not in v.name]
+                        )
+                        * self.args.l2_reg
+                    )
                     self.cost += lossL2
-                if self.args.opt == 'SGD':
-                    self.opt = tf.train.GradientDescentOptimizer(learning_rate=self.learn_rate)
-                elif self.args.opt == 'Adam':
-                    self.opt = tf.train.AdamOptimizer(learning_rate=self.learn_rate)
-                elif self.args.opt == 'Adadelta':
-                    self.opt = tf.train.AdadeltaOptimizer(learning_rate=self.learn_rate)
-                elif self.args.opt == 'Adagrad':
-                    self.opt = tf.train.AdagradOptimizer(learning_rate=self.learn_rate, initial_accumulator_value=0.9)
-                elif self.args.opt == 'RMS':
-                    self.opt = tf.train.RMSPropOptimizer(learning_rate=self.learn_rate, decay=0.9, epsilon=1e-6)
-                elif self.args.opt == 'Moment':
-                    self.opt = tf.train.MomentumOptimizer(self.args.learn_rate, 0.9)
                 # grads, _ = tf.clip_by_global_norm(tf.gradients(self.cost, tvars), 1)
                 gradients = self.opt.compute_gradients(self.cost)
                 self.gradients = gradients
@@ -336,7 +413,9 @@ class TEMN(basemodel):
                     return tf.clip_by_norm(grad, self.args.clip_norm)
 
                 if self.args.clip_norm > 0:
-                    clipped_gradients = [(ClipIfNotNone(grad), var) for grad, var in gradients]
+                    clipped_gradients = [
+                        (ClipIfNotNone(grad), var) for grad, var in gradients
+                    ]
                 else:
                     clipped_gradients = [(grad, var) for grad, var in gradients]
 

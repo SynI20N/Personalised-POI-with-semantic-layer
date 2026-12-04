@@ -3,11 +3,12 @@
 xz331@cam.ac.uk
 abnerzxzhao@tencent.com
 """
-'''
+
+"""
 the demo of TLDA
 input_data = [(doc_idx1,poi_idx1,time_idx1),(doc_idx2,poi_idx2,time_idx2),....]
 Gibson sampling
-'''
+"""
 # Temporal LDA (paper 4.3), collapsed Gibbs sampling. No functional change from the authors' code.
 #
 # Each check-in token (user i, POI j, time slot l) has a topic. Its topic is resampled with
@@ -42,8 +43,20 @@ class tlda:
     @gamma:hyperparameter of pattern-time distribution
     """
 
-    def __init__(self, input_data, doc_index, doc_len, doc_num, poi_num, time_num, topic_k, iter, alpha=0.1, beta=0.1,
-                 gamma=10):
+    def __init__(
+        self,
+        input_data,
+        doc_index,
+        doc_len,
+        doc_num,
+        poi_num,
+        time_num,
+        topic_k,
+        iter,
+        alpha=0.1,
+        beta=0.1,
+        gamma=10,
+    ):
         self.input_data = input_data
         self.doc_len = doc_len
         self.doc_index = doc_index
@@ -73,15 +86,20 @@ class tlda:
         for i in range(len(self.doc_index)):
             cur_doc_len = self.doc_len[i]
             cur_doc_index = self.doc_index[i]
-            self.theta[cur_doc_index] = (self.document_topic[cur_doc_index] + self.alpha) / (
-                        cur_doc_len + self.topic_k * self.alpha)
+            self.theta[cur_doc_index] = (
+                self.document_topic[cur_doc_index] + self.alpha
+            ) / (cur_doc_len + self.topic_k * self.alpha)
         for i in range(self.topic_k):
-            self.phi[i] = (self.topic_word[i] + self.beta) / (self.nwsum[i] + self.poi_num * self.beta)
+            self.phi[i] = (self.topic_word[i] + self.beta) / (
+                self.nwsum[i] + self.poi_num * self.beta
+            )
         for i in range(self.time_num):
             cur_time_len = sum(self.time_topic[i])
-            self.vt[i] = (self.time_topic[i] + self.gamma) / (cur_time_len + self.topic_k * self.gamma)
+            self.vt[i] = (self.time_topic[i] + self.gamma) / (
+                cur_time_len + self.topic_k * self.gamma
+            )
 
-# user i, poi j, time slot l, pre_topic currently assigned topic
+    # user i, poi j, time slot l, pre_topic currently assigned topic
     def Sample_topic(self, i, j, l, cur_len, pre_topic):
         self.document_topic[i, pre_topic] = self.document_topic[i, pre_topic] - 1
         self.time_topic[l, pre_topic] = self.time_topic[l, pre_topic] - 1
@@ -95,9 +113,14 @@ class tlda:
         Kvt = self.topic_k * self.gamma
         cur_topic = -1
         cur_time_len = sum(self.time_topic[l])
-        cur_topic_prob = (cur_topic_word + self.beta) / (self.nwsum + Vbeta) * \
-                         (cur_doc_topic + self.alpha) / (cur_len + Kalpha) * \
-                         (cur_time_topic + self.gamma) / (cur_time_len + Kvt)
+        cur_topic_prob = (
+            (cur_topic_word + self.beta)
+            / (self.nwsum + Vbeta)
+            * (cur_doc_topic + self.alpha)
+            / (cur_len + Kalpha)
+            * (cur_time_topic + self.gamma)
+            / (cur_time_len + Kvt)
+        )
         all_sum_t = sum(cur_topic_prob)
         cur_topic_prob = cur_topic_prob / all_sum_t
         for k in range(1, self.topic_k):
@@ -126,7 +149,7 @@ class tlda:
                 self.topic_word[topic, cur_p] += 1
                 self.nwsum[topic] += 1
                 self.pre_topic_select[cur_u, j] = topic
-        self._gen_result();
+        self._gen_result()
 
         for it in range(self.iter):
             print("iter:", it)
@@ -137,21 +160,15 @@ class tlda:
                     cur_t = self.input_data[i][j][2]
                     cur_doc_len = self.doc_len[i]
                     cur_pre_topic = self.pre_topic_select[cur_u][j]
-                    cur_topic = self.Sample_topic(cur_u, cur_p, cur_t, cur_doc_len, cur_pre_topic)
+                    cur_topic = self.Sample_topic(
+                        cur_u, cur_p, cur_t, cur_doc_len, cur_pre_topic
+                    )
                     self.pre_topic_select[cur_u, j] = cur_topic
-                    
-            self._gen_result();
+
+            self._gen_result()
 
     def save_model_data(self, input_file):
         print("save_model...")
         f_o = open(input_file, "wb")
         pickle.dump([self.theta, self.phi, self.vt], f_o)
         f_o.close()
-
-
-if __name__ == '__main__':
-    # [NOTE N4] broken in the authors' code (TLDA, input_data, ... are undefined here): run main_tlda.py instead.
-    # program process
-    tlda = TLDA(input_data, doc_index, doc_len, doc_num, poi_num, time_num, topic_k, iter);
-    tlda.train_model()
-    tlda.save_model_data("model_file")
