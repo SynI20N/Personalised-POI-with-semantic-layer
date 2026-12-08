@@ -99,7 +99,7 @@ def dataset_overview(checkins):
         "duplicate (user, venue, timestamp) rows": int(checkins.duplicated(
             ["userId", "venueId", "utcTimestamp"]).sum()),
         "distinct user-venue pairs": n_pairs,
-        "user-venue density (%)": round(100 * n_pairs / (n_users * n_venues), 4),
+        "user-venue density (%) (Coverage) n_pairs / (n_users*n_pois)": round(100 * n_pairs / (n_users * n_venues), 4),
         "repeat check-ins (%)": round(100 * (1 - n_pairs / len(checkins)), 2),
     })
 
@@ -187,7 +187,7 @@ def venue_popularity(checkins):
         "venues with >= 5 users (%)": round(100 * (per_venue["users"] >= 5).mean(), 1),
         "check-ins at top 1% of venues (%)": top_share(0.01),
         "check-ins at top 10% of venues (%)": top_share(0.10),
-        "Gini of check-ins per venue": round(gini(per_venue["checkins"]), 3),
+        "Gini of check-ins per venue (0 = equal, 1 = all in one item)": round(gini(per_venue["checkins"]), 3),
     })
     return per_venue, summary
 
@@ -342,8 +342,7 @@ def granularity_by_level(taxonomy, venues, max_level=MAX_DEPTH):
         rows.append({
             "level": level,
             "distinct nodes": len(per_node),
-            "effective number": round(effective_number(per_node["checkins"]), 1),
-            "top node share of check-ins (%)": round(
+            "effective number": round(effective_number(per_node["checkins"]), 1),            "top node share of check-ins (%)": round(
                 100 * per_node["checkins"].max() / per_node["checkins"].sum(), 1),
             "median venues per node": int(per_node["venues"].median()),
             "nodes with < 10 venues": int((per_node["venues"] < RARE_MAX_VENUES).sum()),

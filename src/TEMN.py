@@ -37,6 +37,20 @@ class TEMN(basemodel):
     @lamb_d:the margin of dis_model
     @ratio1:the influence of topic_model
     @ratio2:the influence of dis_model
+    @stddev: size of the random starting values of the model's parameter
+
+    Trainable parameters: 
+    @user_item_key: memory slot keys
+    @ memories: memmory slot values (ruv)
+    @ item_emb: poi vector
+    @ W_sem: semantic Weight
+    @ W (dis_W): user distance sensitivity
+    @ b (dis b): user offset
+    @ W_item (dis W item): poi distance sensitivity
+    @ user_topic_W: Topic head, predit topic mix: 
+    @ user_topic_b: topic head bias
+
+    All  follow, normal, std = stddev normalisation
     """
 
     def __init__(self, num_users, num_items, args, sem_table=None):
@@ -52,8 +66,8 @@ class TEMN(basemodel):
         self.ratio1 = args.ratio1
         self.ratio2 = args.ratio2
         self.attention = None
-        self.selected_memory = None
-        self.num_mem = self.args.num_mem
+        self.selected_memory = None # r = attention weights x memory values
+        self.num_mem = self.args.num_mem # memory slots
         self.sem_table = sem_table
 
         self.initializer = self._get_initializer()
@@ -146,6 +160,8 @@ class TEMN(basemodel):
         # [NOTE N3] the paper squares the distance (||.||_2^2); the code uses sqrt(sum of squares + 1e-3),
         # i.e. the distance itself. Same order of POIs for s_m alone, but a different scale once
         # eta * s_geo is added (Eq. 19) and inside the hinge loss.
+        
+        # energy = qv - (pu + r_uv)
         energy = item_emb - (user_emb + selected_memory)
         if 'L2' in dist:
             final_layer = -tf.sqrt(tf.reduce_sum(tf.square(energy), 1) + 1E-3)
@@ -185,7 +201,7 @@ class TEMN(basemodel):
                 # This is the table Semantic TEMN changes to  q~_v = m_v * q_v + W e_v  (proposal Eq. 2).
                 self.item_embeddings = tf.get_variable('item_emb', [self.num_items + 1, self.args.embedding_size],
                                                        initializer=self.initializer)
-                # [CHANGED C23] Semantic TEMN (proposal Eq. 2): q~_v = m_v * q_v + W e_v for every POI row.
+                # [SHOW_1] Semantic TEMN (proposal Eq. 2): q~_v = m_v * q_v + W e_v for every POI row.
                 # Without a semantic table no op is added, so the graph is exactly base TEMN.
                 poi_vectors = self.item_embeddings
                 if self.sem_table is not None:
@@ -254,24 +270,36 @@ class TEMN(basemodel):
                 self.topic_cost = tf.reduce_sum(
                     tf.nn.softmax_cross_entropy_with_logits(logits=self.topic_out, labels=self.label))
 
+
+                # [SHOW_2]
                 # ---- Key-value memory read (Eq. 3-5):
-                # key e_uv = p_u * q_v; attention = softmax(e_uv K); relation r_uv = attention M
+                # key e_uv = p_u * q_v; attention = softmax(e_uv x k_i); relation r_uv = attention x M
                 self._key = tf.multiply(self.user_emb, self.item_emb)
                 self.key_attention = tf.matmul(self._key, self.user_item_key)
+                
                 self.key_attention = tf.nn.softmax(self.key_attention)
                 self.selected_memory = tf.matmul(self.key_attention, self.memories)
                 # ---- Memory scores (Eq. 6). The negative reuses the POSITIVE pair's relation vector r_uv,
                 # as the paper describes (4.2.3: it "empirically" worked better).
+                
+                # positive score:
+                #    energy - q_post - (p_u + r_pos) = qpos - T
+                #     
+                #     s_pos = -||q_pos-T|| 
                 final_layer = self._composition_layer(self.user_emb, self.item_emb,
                                                       selected_memory=self.selected_memory)
                 # [CHANGED C26] --neg_own_memory 1: the negative gets its own r from key p_u * q_neg, as every
                 # candidate does at test time. Reusing the positive's r leaks the positive into the target point
                 # (shortcut, STATUS finding 12). Default False = authors' design; no op is added then.
+                # previously : pos and neg shared T: T was only computed from pu + r_pos. Semantic allowed category to leak. 
+                
                 if self.args.neg_own_memory:
                     key_neg = tf.multiply(self.user_emb, self.item_emb_neg)
                     memory_neg = tf.matmul(tf.nn.softmax(tf.matmul(key_neg, self.user_item_key)), self.memories)
                 else:
                     memory_neg = self.selected_memory
+
+            
                 final_layer_neg = self._composition_layer(self.user_emb, self.item_emb_neg,
                                                           selected_memory=memory_neg)
                 # [CHANGED C5] upstream defined `self.predict_op = tf.squeeze(final_layer)` here (memory score

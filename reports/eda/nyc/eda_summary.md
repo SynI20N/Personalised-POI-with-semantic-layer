@@ -5,17 +5,17 @@
 ### Overview
 
 ```
-check-ins                                               227428
-users                                                     1083
-venues                                                   38333
-category IDs                                               400
-category names                                             251
-first check-in (local)                     2012-04-03 14:00:09
-last check-in (local)                      2013-02-15 21:35:36
-duplicate (user, venue, timestamp) rows                    250
-distinct user-venue pairs                                91024
-user-venue density (%)                                  0.2193
-repeat check-ins (%)                                     59.98
+check-ins                                                                    227428
+users                                                                          1083
+venues                                                                        38333
+category IDs                                                                    400
+category names                                                                  251
+first check-in (local)                                          2012-04-03 14:00:09
+last check-in (local)                                           2013-02-15 21:35:36
+duplicate (user, venue, timestamp) rows                                         250
+distinct user-venue pairs                                                     91024
+user-venue density (%) (Coverage) n_pairs / (n_users*n_pois)                 0.2193
+repeat check-ins (%)                                                          59.98
 ```
 
 ### Category join coverage
@@ -110,12 +110,12 @@ users with > 200 distinct POIs (history cut at max_p_num=200)     23
 ### Venue popularity
 
 ```
-venues with 1 check-in (%)            43.300
-venues with 1 user (%)                63.500
-venues with >= 5 users (%)            10.200
-check-ins at top 1% of venues (%)     19.100
-check-ins at top 10% of venues (%)    58.800
-Gini of check-ins per venue            0.675
+venues with 1 check-in (%)                                      43.300
+venues with 1 user (%)                                          63.500
+venues with >= 5 users (%)                                      10.200
+check-ins at top 1% of venues (%)                               19.100
+check-ins at top 10% of venues (%)                              58.800
+Gini of check-ins per venue (0 = equal, 1 = all in one item)     0.675
 ```
 
 ## 3. Chronological split (paper protocol)
@@ -304,8 +304,8 @@ embedding dimension           384
 ### Taxonomy separation (cosine)
 
 ```
-mean cos, same level-1         0.626
-mean cos, different level-1    0.263
+mean cos, same level-1         0.529
+mean cos, different level-1    0.289
 ```
 
 ### Per top-level category
@@ -313,69 +313,54 @@ mean cos, different level-1    0.263
 ```
                                     categories  mean cos within  mean cos to others    gap
 level-1 category                                                                          
-Business and Professional Services          27            0.453               0.263  0.190
-Travel and Transportation                   34            0.577               0.280  0.297
-Community and Government                    65            0.510               0.209  0.301
-Arts and Entertainment                      42            0.608               0.304  0.304
-Sports and Recreation                       23            0.641               0.313  0.328
-Health and Medicine                          7            0.645               0.259  0.386
-Retail                                      60            0.643               0.251  0.392
-Dining and Drinking                        106            0.676               0.281  0.395
-Landmarks and Outdoors                      31            0.684               0.233  0.451
-Nightlife Spot                               2            0.938               0.236  0.702
+Business and Professional Services          27            0.389               0.301  0.088
+Arts and Entertainment                      42            0.471               0.312  0.159
+Sports and Recreation                       23            0.431               0.264  0.167
+Travel and Transportation                   34            0.457               0.283  0.174
+Community and Government                    65            0.453               0.271  0.182
+Landmarks and Outdoors                      31            0.511               0.280  0.231
+Dining and Drinking                        106            0.563               0.295  0.268
+Retail                                      60            0.612               0.296  0.316
+Health and Medicine                          7            0.606               0.280  0.326
+Nightlife Spot                               2            0.845               0.270  0.575
 ```
 
 ### Nearest neighbours
 
 ```
-                                                               query  rank                                                             neighbour  cosine
-0                               Dining and Drinking > Bar > Sake Bar     1                                             Dining and Drinking > Bar   0.865
-1                               Dining and Drinking > Bar > Sake Bar     2                                  Dining and Drinking > Bar > Wine Bar   0.858
-2                               Dining and Drinking > Bar > Sake Bar     3                              Dining and Drinking > Bar > Cocktail Bar   0.846
-3                               Dining and Drinking > Bar > Sake Bar     4                                Dining and Drinking > Bar > Whisky Bar   0.842
-4                               Dining and Drinking > Bar > Sake Bar     5                                 Dining and Drinking > Bar > Hotel Bar   0.841
-5   Community and Government > Residential Building > Home (private)     1  Community and Government > Residential Building > Apartment or Condo   0.837
-6   Community and Government > Residential Building > Home (private)     2                        Community and Government > Government Building   0.779
-7   Community and Government > Residential Building > Home (private)     3                        Community and Government > Housing Development   0.755
-8   Community and Government > Residential Building > Home (private)     4            Community and Government > Government Building > City Hall   0.734
-9   Community and Government > Residential Building > Home (private)     5     Community and Government > Government Building > Capitol Building   0.711
-10                      Sports and Recreation > Gym and Studio > Gym     1                                Sports and Recreation > Gym and Studio   0.980
-11                      Sports and Recreation > Gym and Studio > Gym     2                 Sports and Recreation > Gym and Studio > Dance Studio   0.916
-12                      Sports and Recreation > Gym and Studio > Gym     3                     Sports and Recreation > Gym and Studio > Gym Pool   0.893
-13                      Sports and Recreation > Gym and Studio > Gym     4                  Sports and Recreation > Gym and Studio > Yoga Studio   0.861
-14                      Sports and Recreation > Gym and Studio > Gym     5       Sports and Recreation > Water Sports > Swimming > Swimming Pool   0.743
-15   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     1              Dining and Drinking > Cafe, Coffee, and Tea House > Café   0.960
-16   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     2          Dining and Drinking > Cafe, Coffee, and Tea House > Tea Room   0.927
-17   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     3                                      Dining and Drinking > Restaurant   0.755
-18   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     4                         Dining and Drinking > Restaurant > Restaurant   0.755
-19   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     5                              Dining and Drinking > Restaurant > Diner   0.748
-20                                   Landmarks and Outdoors > Bridge     1                                                Landmarks and Outdoors   0.786
-21                                   Landmarks and Outdoors > Bridge     2                                    Landmarks and Outdoors > Structure   0.770
-22                                   Landmarks and Outdoors > Bridge     3                                        Landmarks and Outdoors > River   0.751
-23                                   Landmarks and Outdoors > Bridge     4                         Landmarks and Outdoors > Other Great Outdoors   0.742
-24                                   Landmarks and Outdoors > Bridge     5                                         Landmarks and Outdoors > Park   0.740
+                                                               query  rank                                                                    neighbour  cosine
+0                               Dining and Drinking > Bar > Sake Bar     1                                                    Dining and Drinking > Bar   0.826
+1                               Dining and Drinking > Bar > Sake Bar     2                                         Dining and Drinking > Bar > Wine Bar   0.811
+2                               Dining and Drinking > Bar > Sake Bar     3                                        Dining and Drinking > Bar > Hotel Bar   0.800
+3                               Dining and Drinking > Bar > Sake Bar     4                                       Dining and Drinking > Bar > Whisky Bar   0.797
+4                               Dining and Drinking > Bar > Sake Bar     5                                     Dining and Drinking > Bar > Cocktail Bar   0.790
+5   Community and Government > Residential Building > Home (private)     1         Community and Government > Residential Building > Apartment or Condo   0.700
+6   Community and Government > Residential Building > Home (private)     2                               Community and Government > Housing Development   0.587
+7   Community and Government > Residential Building > Home (private)     3            Landmarks and Outdoors > States and Municipalities > Neighborhood   0.557
+8   Community and Government > Residential Building > Home (private)     4                            Business and Professional Services > Funeral Home   0.543
+9   Community and Government > Residential Building > Home (private)     5                   Community and Government > Government Building > City Hall   0.536
+10                      Sports and Recreation > Gym and Studio > Gym     1                                       Sports and Recreation > Gym and Studio   0.855
+11                      Sports and Recreation > Gym and Studio > Gym     2                            Sports and Recreation > Gym and Studio > Gym Pool   0.813
+12                      Sports and Recreation > Gym and Studio > Gym     3  Community and Government > Education > College and University > College Gym   0.781
+13                      Sports and Recreation > Gym and Studio > Gym     4                         Sports and Recreation > Gym and Studio > Yoga Studio   0.720
+14                      Sports and Recreation > Gym and Studio > Gym     5                        Sports and Recreation > Gym and Studio > Dance Studio   0.716
+15   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     1                     Dining and Drinking > Cafe, Coffee, and Tea House > Café   0.835
+16   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     2                 Dining and Drinking > Cafe, Coffee, and Tea House > Tea Room   0.694
+17   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     3                            Retail > Food and Beverage Retail > Grocery Store   0.678
+18   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     4                            Dining and Drinking > Dessert Shop > Cupcake Shop   0.657
+19   Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop     5                                       Arts and Entertainment > Internet Cafe   0.651
+20                                   Landmarks and Outdoors > Bridge     1                                               Landmarks and Outdoors > River   0.659
+21                                   Landmarks and Outdoors > Bridge     2                                             Travel and Transportation > Road   0.584
+22                                   Landmarks and Outdoors > Bridge     3                                                       Landmarks and Outdoors   0.573
+23                                   Landmarks and Outdoors > Bridge     4                                                Landmarks and Outdoors > Park   0.566
+24                                   Landmarks and Outdoors > Bridge     5                                                Landmarks and Outdoors > Lake   0.561
 ```
 
 ### Near-duplicate embeddings (cosine >= 0.95)
 
 ```
-                                                                                  category A                                                                                                       category B  cosine
-0                 Community and Government > Education > College and University > University                                                    Community and Government > Education > College and University   0.983
-1                                                     Sports and Recreation > Gym and Studio                                                                     Sports and Recreation > Gym and Studio > Gym   0.980
-2                                                           Dining and Drinking > Restaurant                                                                    Dining and Drinking > Restaurant > Restaurant   0.973
-3                      Sports and Recreation > Snow Sports > Ski Resort and Area > Ski Trail                                                        Sports and Recreation > Snow Sports > Ski Resort and Area   0.965
-4          Community and Government > Education > College and University > Community College                                                    Community and Government > Education > College and University   0.963
-5                                                   Dining and Drinking > Restaurant > Diner                                                                    Dining and Drinking > Restaurant > Restaurant   0.961
-6                                   Dining and Drinking > Cafe, Coffee, and Tea House > Café                                                  Dining and Drinking > Cafe, Coffee, and Tea House > Coffee Shop   0.960
-7                                             Arts and Entertainment > Performing Arts Venue                                                     Arts and Entertainment > Performing Arts Venue > Music Venue   0.959
-8                               Dining and Drinking > Cafe, Coffee, and Tea House > Tea Room                                                         Dining and Drinking > Cafe, Coffee, and Tea House > Café   0.956
-9                                                            Arts and Entertainment > Museum                                                                     Arts and Entertainment > Museum > Art Museum   0.956
-10   Community and Government > Education > Primary and Secondary School > Elementary School                                Community and Government > Education > Primary and Secondary School > High School   0.953
-11  Dining and Drinking > Restaurant > Latin American Restaurant > South American Restaurant  Dining and Drinking > Restaurant > Latin American Restaurant > South American Restaurant > Brazilian Restaurant   0.953
-12                                                  Dining and Drinking > Restaurant > Diner                                                                                 Dining and Drinking > Restaurant   0.952
-13                  Dining and Drinking > Restaurant > Asian Restaurant > Chinese Restaurant                                                              Dining and Drinking > Restaurant > Asian Restaurant   0.952
-14          Dining and Drinking > Restaurant > American Restaurant > New American Restaurant                                                           Dining and Drinking > Restaurant > American Restaurant   0.952
-15  Dining and Drinking > Restaurant > Latin American Restaurant > South American Restaurant                                                     Dining and Drinking > Restaurant > Latin American Restaurant   0.950
+                         category A                                     category B  cosine
+0  Dining and Drinking > Restaurant  Dining and Drinking > Restaurant > Restaurant   0.966
 ```
 
 ### Embedding similarity vs behaviour
@@ -383,8 +368,8 @@ Nightlife Spot                               2            0.938               0.
 ```
 categories compared                                297.000
 category pairs                                   43956.000
-rho(embedding cosine, behaviour)                     0.261
+rho(embedding cosine, behaviour)                     0.258
 rho(same level-1, behaviour)                         0.172
-rho(embedding, behaviour) within same level-1        0.332
-rho(embedding, behaviour) across level-1             0.198
+rho(embedding, behaviour) within same level-1        0.128
+rho(embedding, behaviour) across level-1             0.201
 ```

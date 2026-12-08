@@ -41,7 +41,7 @@ for cluster_id in root_purity[root_purity < 0.7].index:
     print(f"  mixed cluster {cluster_id} ({', '.join(members['root'].unique())}): "
           + "; ".join(members["category_name"].head(10)))
 
-# 3. cohesion: vectors are unit length, so the dot product is the cosine
+# 3. cohesion: vectors are unit length, so the dot product is the cosine: how closely relateled is data within same cluster
 vectors = np.vstack(categories["embedding"].to_numpy())
 cosine = vectors @ vectors.T
 same_cluster = categories["cluster"].to_numpy()[:, None] == categories["cluster"].to_numpy()[None, :]

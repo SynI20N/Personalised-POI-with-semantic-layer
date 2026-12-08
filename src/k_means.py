@@ -126,7 +126,7 @@ fig.update_layout(
     height=850,
 )
 
-fig.show()
+# fig.show()
 
 # Save as standalone interactive HTML
 fig.write_html("foursquare_taxonomy.html")
@@ -209,12 +209,12 @@ def cluster_embeddings(
     # Initialise K-means
     kmeans = KMeans(
         n_clusters=k,
-        init="k-means++",
-        n_init=n_init,
-        max_iter=max_iter,
-        tol=1e-4,
+        init="k-means++", # place centroid smarly far apart rather than randon
+        n_init=n_init, # number of iterations, keeps best
+        max_iter=max_iter, # max iter per k means
+        tol=1e-4, # stoppiing thredhol: centroid movement <
         random_state=random_state,
-        algorithm="lloyd",
+        algorithm="lloyd", # standard algorithm
     )
 
     # Fit and predict clusters

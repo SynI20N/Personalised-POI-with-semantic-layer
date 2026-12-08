@@ -1,12 +1,11 @@
 cluster 0 (11 categories): Country; Neighborhood; Village; States and Municipalities; Borough; Town; County; District; City; Municipality; State
 
 cluster 1 (37 categories): Huaiyang Restaurant; Indian Chinese Restaurant; Tibetan Restaurant; Tianjin Restaurant; Henan Restaurant; Chinese Restaurant; Beijing Restaurant; Imperial Restaurant; Shanghai Restaurant; Dim Sum Restaurant; Chinese Aristocrat Restaurant; Hakka Restaurant; Macanese Restaurant; Zhejiang Restaurant; Manchu Restaurant; Noodle Restaurant; Cantonese Restaurant; Hunan Restaurant; Chinese Breakfast Restaurant; Shandong Restaurant; Jiangxi Restaurant; Anhui Restaurant; Shanxi Restaurant; Yunnan Restaurant; Guizhou Restaurant; Taiwanese Restaurant; Dongbei Restaurant; Fujian Restaurant; Szechuan Restaurant; Peking Duck Restaurant; Jiangsu Restaurant; Hubei Restaurant; Cha Chaan Teng; Shaanxi Restaurant; Hong Kong Restaurant; Hainan Restaurant; Xinjiang Restaurant
-# Asian restaurants
 
 cluster 2 (31 categories): Other Healthcare Professional; Nutritionist; Doctor's Office; Pediatrician; Chiropractor; Internal Medicine Doctor; Radiologist; Veterinarian; Cardiologist; Oral Surgeon; Psychiatrist; Ear, Nose and Throat Doctor; Dentist; Urologist; Orthopedic Surgeon; Pathologist; Dermatologist; Geriatric Doctor; Podiatrist; Obstetrician Gynecologist (Ob-gyn); Optometrist; Physician; Respiratory Doctor; Gastroenterologist; Oncologist; Ophthalmologist; Plastic Surgeon; Family Medicine Doctor; General Surgeon; Neurologist; Anesthesiologist
-# Healthcare
+
 cluster 3 (11 categories): Stoop Sale; Floating Market; Marketplace; Street Food Gathering; Street Fair; Garden Center; Trade Fair; Flea Market; Market; Christmas Market; Auction House
-# Market
+
 cluster 4 (55 categories): Jazz and Blues Venue; Movie Theater; Bingo Center; Concert Hall; Performing Arts Venue; Night Club; Zoo; Circus; Museum; Casino; Opera House; Psychic and Astrologer; Pachinko Parlor; Carnival; Karaoke Box; Nightlife Spot; Zoo Exhibit; Art Gallery; Salsa Club; History Museum; Music Venue; Comedy Club; Multiplex; Pool Hall; Fair; Theater; Laser Tag Center; Outdoor Sculpture; Country Club; Indie Theater; Science Museum; Amusement Park; Arcade; Bowling Alley; Amphitheater; General Entertainment; Indie Movie Theater; Ticket Seller; Country Dance Club; Erotic Museum; Planetarium; Party Center; Attraction; Other Nightlife; Exhibit; Public Art; Art Museum; Dance Hall; Strip Club; Aquarium; Rock Club; Arts and Entertainment; Escape Room; Street Art; Drive-in Theater
 
 cluster 5 (13 categories): Fountain; Dam; Garden; Community Garden; Reservoir; River; Lake; Urban Farm; Wetland; Farm; Watermill; Pond; Botanical Garden

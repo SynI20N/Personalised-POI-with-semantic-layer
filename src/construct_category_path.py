@@ -11,6 +11,22 @@ Assumption: the category of a check-in is the most specific (leaf) level of its 
 Run as a script to write ``data/processed/checkins_<city>_with_paths.parquet``:
 
     python src/construct_category_path.py --city NYC
+
+
+
+Construct Category path. : 
+
+TSMC2014 stores foursquare;s IDS
+Foursquare Open Source PLaces cateogires label use the sme IDs so we join on 
+'category_id), each row carries the full beadcrumb,(("Dining and Drinking > Bar > Sake Ba...), its depth, (1-6) and the name of its ancestor level
+
+We assume the cateogy of a checkin is the leaf category.
+
+Cateogories are in categories_00000.parquet 
+
+Result: 
+One row per poi: Cateogory Id, lat,lon, n_checins, category_path,categeory_depth
+
 """
 import argparse
 from pathlib import Path
@@ -84,6 +100,7 @@ def load_checkins(city="NYC", path=None):
     checkins["utc_time"] = pd.to_datetime(
         checkins["utcTimestamp"], format=UTC_FORMAT, utc=True
     )
+    # Time offset:: differnce in hours and minutes between Coordinated Univeral Time (UTC)
     offset = pd.to_timedelta(checkins["timezoneOffset"], unit="m")
     checkins["local_time"] = (checkins["utc_time"] + offset).dt.tz_localize(None)
     checkins['slot'] = checkins['local_time'].dt.hour + 24 * (checkins['local_time'].dt.day_of_week >= 5)

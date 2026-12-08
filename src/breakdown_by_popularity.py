@@ -14,6 +14,7 @@ Popularity of a POI = number of distinct users who visited it in training (colum
 Per bucket: number of pairs, NDCG@10 of both runs, the difference, and the share of pairs where the
 compared run ranks the held-out POI higher / lower than the reference run.
 """
+import argparse
 import json
 import sys
 from collections import Counter
@@ -24,10 +25,22 @@ import numpy as np
 BASE_PATH = Path(__file__).resolve().parent.parent
 POPULARITY_BUCKETS = [(0, 0, "0 (cold)"), (1, 1, "1"), (2, 4, "2-4"), (5, 19, "5-19"), (20, 10**9, "20+")]
 
-reference_id, compared_id = sys.argv[1], sys.argv[2]
-which_ranks = sys.argv[3] if len(sys.argv) > 3 else "metrics"
+parser = argparse.ArgumentParser()
+parser.add_argument("reference_id")
+parser.add_argument("compared_id")
+parser.add_argument("ranks", nargs="?", default="metrics")   # metrics | full:<setting> | sampled:warm_test
+parser.add_argument("--data_file", default=None,             # e.g. data_nyc_cold_test; overrides `ranks`
+                    help="pick the setting by its data file instead of `ranks` (full ranking; warm_val = metrics)")
+cli = parser.parse_args()
+reference_id, compared_id, which_ranks = cli.reference_id, cli.compared_id, cli.ranks
 sys.path.insert(0, str(BASE_PATH))
 from src.full_ranking import SETTINGS  # noqa: E402  (setting -> data file of the split folder)
+if cli.data_file is not None:
+    # reverse lookup data file -> setting; warm_val is the run's main (sampled-100) ranks, the others are full ranking
+    setting_by_data_file = {data_file: setting for setting, (data_file, _) in SETTINGS.items()}
+    assert cli.data_file in setting_by_data_file, f"unknown data file, choose from {list(setting_by_data_file)}"
+    setting = setting_by_data_file[cli.data_file]
+    which_ranks = "metrics" if setting == "warm_val" else f"full:{setting}"
 runs = {json.loads(line)["run_id"]: json.loads(line)
         for line in open(BASE_PATH / "results" / "runs.jsonl", encoding="utf-8") if line.strip()}
 reference_run, compared_run = runs[reference_id], runs[compared_id]

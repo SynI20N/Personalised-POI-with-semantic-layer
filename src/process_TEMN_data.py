@@ -151,6 +151,8 @@ class NegativeSampler:
             out.append((u, i, dist, history, neg, topic, self.distance(u, neg)))
         return out
 
+# [SHOW_4]: Popularity based sampling to avoid easy training pairs. 
+
     def set_popularity_weights(self,alpha):
         if alpha == 0:
             self.cdf = None
@@ -163,7 +165,13 @@ class NegativeSampler:
 
 
 # [CHANGED C4/C10/C11] upstream signature: process_fun(file_name), returning 5 values (no sampler)
-def process_fun(file_name, data_dir=DATA_DIR, num_test_neg=100, seed=2026,tlda_file = 'tlda_model_file'):
+
+# turn splits into TEMN and TLDA training data
+# - one row = (user u, poi, distance, history, topic mix)
+# - dist: oringal degrees, we do log(km), log to prevent km from tkaing over the loss. 
+
+
+def process_fun(file_name, data_dir=DATA_DIR, num_test_neg=100, seed=42,tlda_file = 'tlda_model_file'):
     """
     Returns
       train:   list of (u, i, dist, history, topic); negatives are added per epoch
@@ -173,6 +181,8 @@ def process_fun(file_name, data_dir=DATA_DIR, num_test_neg=100, seed=2026,tlda_f
                the n = num_test_neg negatives are fixed (seeded) and never visited by u
       sampler: the NegativeSampler
     """
+
+
     data_dir = Path(data_dir)
     poi2xy = get_poi_xy(data_dir)
     # [CHANGED C11] test negatives come from their own random stream (seed + 1), so they are the

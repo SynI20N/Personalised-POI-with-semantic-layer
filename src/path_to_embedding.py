@@ -25,7 +25,8 @@ if str(BASE_PATH) not in sys.path:
 
 from src.construct_category_path import PROCESSED_DIR, load_category_taxonomy  # noqa: E402
 
-DEFAULT_MODEL = "all-MiniLM-L6-v2"
+
+DEFAULT_MODEL = "all-MiniLM-L6-v2"  # 6 layers, 384 dimensions
 EMBEDDING_FILE = PROCESSED_DIR / "category_embeddings.parquet"
 
 
@@ -68,6 +69,7 @@ def embed_texts_weighted(paths, model_name=DEFAULT_MODEL, normalize=True, leaf_b
     
 
     out = []
+
     for p in paths:
         # fixed 0.7 - 0.3 weights 
         # w = np.arange(1, len(p) + 1, dtype=np.float64)  # linear weights 1..L
@@ -141,7 +143,7 @@ def cluster_embeddings(
     # dependence on the random start; random_state makes the clusters reproducible.
     # runs k means 20 times and keep one with lowest intertia
     kmeans = KMeans(
-        n_clusters=k,
+        n_clusters=k, # We chooe 50 as a harminc mean between level 1 and 2 11-200+.
         init="k-means++",
         n_init=n_init,
         max_iter=max_iter,

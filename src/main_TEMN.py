@@ -211,6 +211,17 @@ checkpoint_path = str(checkpoint_dir / "best")
 val_curve = []  # metrics at every evaluation
 best_ndcg, best_epoch, evals_without_gain = -1.0, 0, 0
 
+
+# SHOW_5: 
+
+# -- process_fun: returns: all_data,(train), all_test_data(val) and neg_sampler
+# -- best_saver: kkeep weights of the best epoch
+# training_sample: user, poi, disatcne from user_centre to poi, history, topic_mix) 
+#  one exmappe per user,poi pair, mutliple visits dont add anything: 78k 
+# val group: 1 pos 100 random
+
+# Epoch: batches of size 64
+
 for epoch in range(1, cli.max_epochs + 1):  # [CHANGED C17] upstream: for it in range(10)
     # [CHANGED C10] upstream trained on `all_data` (shuffled once, each example with its fixed negative).
     # Now each epoch: draw a new negative for every example (uniform, never a POI the user visited in

@@ -9,6 +9,26 @@ Part 1: load the check-ins and choose the cold POIs (POIs that will never appear
   - random cold POIs: 10 % of all POIs, half to cold-val and half to cold-test.
 Part 2: the targets of each user, and the output files in data/processed/<city>/cold_split/.
 """
+
+
+# The resulting split is a cold_pool: with val and test. 
+
+# cold_pool_test contains the cold POIs but also 20 heald out leaves
+# cold_pool_val contains the cold POIs but with all categories: 
+
+
+# 1. load checkins
+# 2. Choose 20 held out leaves: middle third by number of places (16-67), have a parent and be a leaf
+# 3. Randomly sample 10% and make them cold: 5% val and 5% test
+# Part 2: what to hide for each user
+
+# 4. Targets per user: 
+#   - cold val target: last cold-val poi visited
+#   - cold test target: last cold-test poi visited
+# 5. Warm targets: Remove all cold places from the history/training for a user. 
+# 6. warm targets: poi also visited by another user-> take last POI visted
+# 7. History = remaining warm places. 
+
 import json
 import sys
 from pathlib import Path
@@ -30,8 +50,11 @@ FERRY_FIX = {"4e51a0c0bd41d3446defbb2e": "4bf58dd8d48988d12d951735"}  # D19: old
 city_dir = PROCESSED_DIR / CITY.lower()
 rng = np.random.default_rng(SEED)
 
+# [SHOW_3]
+
 # ---- 1. Check-ins, with the user and POI ids of preprocessing, so poi_semantic.npy etc. stay valid
-checkins = load_checkins(CITY)
+
+checkins = load_checkins(CITY) 
 print(f"raw check-ins: {len(checkins)}")
 checkins = checkins.drop_duplicates(subset=["userId", "venueId", "utc_time"])  # same rule as preprocess.ipynb
 user_map = pd.read_csv(city_dir / "user_map.csv")   # user_id <-> raw userId (users with >= 10 POIs)
@@ -54,6 +77,9 @@ def is_under(path, node):
     return path.eq(node) | path.str.startswith(node + " > ")
 
 
+
+# Parent must be on traiing set: RQ3 asks weher an unseen lead in a KNOWN part of the taxonomy.
+
 def parent_keeps_pois(category, held_out_categories):
     # the parent must stay in training: some POI under the parent is NOT in a held-out category
     parent = category_path[category].rsplit(" > ", 1)[0]
@@ -62,9 +88,11 @@ def parent_keeps_pois(category, held_out_categories):
 
 # candidates: middle third by POI count, has a parent (not a root), and is a leaf in NYC (no NYC POI
 # below it), so that in the one-hot variant its own node is never trained through a child either
+
 candidates = [c for c in pois_per_category.index
               if low < pois_per_category[c] <= high and " > " in category_path[c]
               and not poi_path.str.startswith(category_path[c] + " > ").any()]
+
 held_out_leaves = []
 for category in rng.permutation(candidates):   # random order, fixed by the seed
     trial = held_out_leaves + [category]
@@ -77,6 +105,8 @@ print(f"\nheld-out leaves: {len(held_out_leaves)} of {len(candidates)} candidate
       f"({low:.0f} < POIs per category <= {high:.0f}), {len(held_out_pois)} POIs:")
 for category in held_out_leaves:
     print(f"  {pois_per_category[category]:3d} POIs  {category_path[category]}")
+
+# We remove ALL POIs from training with the removed categoryID, must be leave, so parent does not get leak via child
 
 # ---- 3. Random cold POIs: 10 % of ALL POIs, the first half cold-val, the second half cold-test
 random_cold = rng.choice(poi_map["poi_id"].to_numpy(), size=round(COLD_SHARE * len(poi_map)), replace=False)
