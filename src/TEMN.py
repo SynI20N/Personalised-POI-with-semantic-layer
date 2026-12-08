@@ -222,9 +222,9 @@ class TEMN(basemodel):
                         tf.random_uniform([self.num_items + 1, 1]) >= self.id_drop,
                         tf.float32,
                     )
-                    # We rescale the meaning vector by scaling factor s, previous runs made Wev 
+                    # We rescale the meaning vector by scaling factor s, previous runs made Wev
                     # dominate the loss and W parameters grew too large dominating also q_v
-                    # We additionally do l2 normalisation to the meaning vector, since simple scaling didn't 
+                    # We additionally do l2 normalisation to the meaning vector, since simple scaling didn't
                     # prevent the weights from expoding in later epochs.
                     poi_vectors = (
                         id_keep * self.item_embeddings

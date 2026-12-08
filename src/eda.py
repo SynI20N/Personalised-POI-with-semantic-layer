@@ -74,13 +74,6 @@ def gini(values):
     return float(2 * np.sum(ranks * x) / (n * x.sum()) - (n + 1) / n)
 
 
-def effective_number(counts):
-    """exp(entropy) of a count distribution: how many equally likely items it is worth."""
-    p = np.asarray(counts, dtype=float)
-    p = p[p > 0] / p.sum()
-    return float(np.exp(-np.sum(p * np.log(p))))
-
-
 # --------------------------------------------------------------- 1. data integrity
 
 def dataset_overview(checkins):
@@ -117,7 +110,7 @@ def category_join_coverage(checkins):
     return summary, table
 
 
-def venue_category_consistency(checkins, n_examples=10):
+def venue_category_consistency(checkins, n_examples=5):
     """Venues whose check-ins carry more than one category ID."""
     ids_per_venue = checkins.groupby("venueId")["categoryId"].nunique()
     multi = ids_per_venue[ids_per_venue > 1].index
@@ -183,8 +176,15 @@ def venue_popularity(checkins):
 
     summary = pd.Series({
         "venues with 1 check-in (%)": round(100 * (per_venue["checkins"] == 1).mean(), 1),
+        "venues with 2 check-ins (%)": round(100 * (per_venue["checkins"] == 2).mean(), 1),
+        "venues with 3-4 check-ins (%)": round(100 * per_venue["checkins"].between(3, 4).mean(), 1),
+        "venues with 5-9 check-ins (%)": round(100 * per_venue["checkins"].between(5, 9).mean(), 1),
+        "venues with >= 10 check-ins (%)": round(100 * (per_venue["checkins"] >= 10).mean(), 1),
         "venues with 1 user (%)": round(100 * (per_venue["users"] == 1).mean(), 1),
-        "venues with >= 5 users (%)": round(100 * (per_venue["users"] >= 5).mean(), 1),
+        "venues with 2 users (%)": round(100 * (per_venue["users"] == 2).mean(), 1),
+        "venues with 3-4 users (%)": round(100 * per_venue["users"].between(3, 4).mean(), 1),
+        "venues with 5-9 users (%)": round(100 * per_venue["users"].between(5, 9).mean(), 1),
+        "venues with >= 10 users (%)": round(100 * (per_venue["users"] >= 10).mean(), 1),
         "check-ins at top 1% of venues (%)": top_share(0.01),
         "check-ins at top 10% of venues (%)": top_share(0.10),
         "Gini of check-ins per venue": round(gini(per_venue["checkins"]), 3),
@@ -325,40 +325,17 @@ def taxonomy_coverage(taxonomy, venues):
     return table
 
 
-def granularity_by_level(taxonomy, venues, max_level=MAX_DEPTH):
-    """
-    How coarse the paths are: cut every path at level L and count what is left.
-
-    distinct nodes:      number of different (truncated) categories
-    effective number:    exp(entropy) of check-ins over those nodes; far below the
-                         distinct count means a few nodes dominate
-    nodes with < 10 venues: nodes too rare to learn from
-    """
-    rows = []
-    for level in range(1, max_level + 1):
-        node = venues["categoryId"].map(category_nodes_at_level(taxonomy, level))
-        per_node = venues.assign(node=node).dropna(subset=["node"]).groupby("node").agg(
-            venues=("venueId", "size"), checkins=("n_checkins", "sum"))
-        rows.append({
-            "level": level,
-            "distinct nodes": len(per_node),
-            "effective number": round(effective_number(per_node["checkins"]), 1),
-            "top node share of check-ins (%)": round(
-                100 * per_node["checkins"].max() / per_node["checkins"].sum(), 1),
-            "median venues per node": int(per_node["venues"].median()),
-            "nodes with < 10 venues": int((per_node["venues"] < RARE_MAX_VENUES).sum()),
-        })
-    return pd.DataFrame(rows).set_index("level")
-
-
-def name_id_ambiguity(checkins, n_examples=15):
+def name_id_ambiguity(checkins, n_examples=15, max_example_chars=150):
     """Category names that map to several category IDs, and to how many distinct paths."""
+    def format_examples(paths):
+        text = " | ".join(sorted(set(paths.dropna()))[:3])
+        return text if len(text) <= max_example_chars else text[:max_example_chars - 3] + "..."
+
     per_name = checkins.groupby("category_name").agg(
         ids=("categoryId", "nunique"),
         paths=("full_category_path", "nunique"),
         checkins=("categoryId", "size"),
-        path_examples=("full_category_path",
-                       lambda p: " | ".join(sorted(set(p.dropna()))[:3])),
+        path_examples=("full_category_path", format_examples),
     )
     ambiguous = per_name[per_name["ids"] > 1].sort_values(["ids", "checkins"], ascending=False)
     summary = pd.Series({
@@ -400,38 +377,13 @@ def category_frequency(venues, checkins, top_k=20):
 
 
 def level1_distribution(venues):
-    """Share of venues and check-ins per top-level category."""
+    """Share of venues and check-ins per root category (level 1)."""
     table = venues.dropna(subset=["level1_category_name"]).groupby("level1_category_name").agg(
         categories=("categoryId", "nunique"), venues=("venueId", "size"),
         checkins=("n_checkins", "sum"))
     table["venues (%)"] = (100 * table["venues"] / table["venues"].sum()).round(1)
     table["check-ins (%)"] = (100 * table["checkins"] / table["checkins"].sum()).round(1)
     return table.sort_values("checkins", ascending=False)
-
-
-def user_category_diversity(checkins):
-    """
-    How concentrated each user's check-ins are over leaf and top-level categories.
-
-    normalised entropy: 0 = all check-ins in one category, 1 = spread evenly over the
-    categories the user visits.
-    """
-    matched = checkins.dropna(subset=["full_category_path"])
-
-    def per_user(group):
-        counts = group["categoryId"].value_counts()
-        k = len(counts)
-        p = counts / counts.sum()
-        entropy = -(p * np.log(p)).sum()
-        return pd.Series({
-            "distinct leaf categories": k,
-            "distinct level-1 categories": group["level1_category_name"].nunique(),
-            "top category share (%)": 100 * p.iloc[0],
-            "normalised entropy": entropy / np.log(k) if k > 1 else 0.0,
-        })
-
-    table = matched.groupby("userId")[["categoryId", "level1_category_name"]].apply(per_user)
-    return table.describe(percentiles=[0.1, 0.5, 0.9]).T.round(2)
 
 
 # -------------------------------------------------------------------- 6. embeddings
@@ -455,10 +407,8 @@ def used_category_embeddings(venues, taxonomy, embedding_path=EMBEDDING_FILE):
 
 
 def level1_separation(table, matrix):
-    """Mean cosine similarity within the same top-level category vs across them."""
+    """Mean cosine similarity within the same root category (level 1) vs across them."""
     cos = matrix @ matrix.T
-    same = table["level1"].to_numpy()[:, None] == table["level1"].to_numpy()[None, :]
-    off_diag = ~np.eye(len(table), dtype=bool)
     rows = []
     for name, idx in table.groupby("level1").indices.items():
         if len(idx) < 2:
@@ -470,11 +420,7 @@ def level1_separation(table, matrix):
                      "mean cos to others": round(float(cos[np.ix_(idx, others)].mean()), 3)})
     per_level1 = pd.DataFrame(rows).set_index("level-1 category")
     per_level1["gap"] = per_level1["mean cos within"] - per_level1["mean cos to others"]
-    overall = pd.Series({
-        "mean cos, same level-1": round(float(cos[same & off_diag].mean()), 3),
-        "mean cos, different level-1": round(float(cos[~same].mean()), 3),
-    })
-    return per_level1.sort_values("gap"), overall
+    return per_level1.sort_values("gap")
 
 
 def nearest_neighbours(table, matrix, names=EXAMPLE_CATEGORIES, k=5):
@@ -516,7 +462,7 @@ def behaviour_alignment(checkins, table, matrix, min_users=20):
     - embedding cosine vs behaviour: does the embedding carry behavioural signal?
     - same-level-1 indicator vs behaviour: what the taxonomy alone already explains
     - embedding cosine vs behaviour within / across level-1 pairs: does the embedding
-      add information beyond the top-level taxonomy?
+      add information beyond the root (level 1) taxonomy?
 
     Caveat: very common categories (e.g. Home) co-occur with everything; the binary
     cosine reduces but does not remove that popularity effect.
@@ -610,15 +556,46 @@ def plot_user_activity(per_user, path, caps=(MIN_USER_POIS, 100, 200)):
             "distinct POIs (log scale)", "users", path)
 
 
-def plot_venue_popularity(per_venue, path):
+def plot_venue_popularity(per_venue, path, city="NYC"):
     fig, ax = _new_axes()
-    counts = np.sort(per_venue["checkins"].to_numpy())
-    share_at_least = 1 - np.arange(len(counts)) / len(counts)
-    ax.plot(counts, share_at_least, color=COLORS["series_1"], linewidth=2)
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    _finish(fig, ax, "Venue popularity: share of venues with at least x check-ins",
-            "check-ins per venue (log)", "share of venues (log)", path)
+    buckets = [
+        ("1", lambda s: s == 1),
+        ("2", lambda s: s == 2),
+        ("3–4", lambda s: s.between(3, 4)),
+        ("5–9", lambda s: s.between(5, 9)),
+        ("10+", lambda s: s >= 10),
+    ]
+    labels = [b[0] for b in buckets]
+    user_shares = [round(100 * fn(per_venue["users"]).mean(), 1) for _, fn in buckets]
+    checkin_shares = [round(100 * fn(per_venue["checkins"]).mean(), 1) for _, fn in buckets]
+
+    x = np.arange(len(labels))
+    width = 0.36
+    bars_users = ax.bar(x - width / 2, user_shares, width=width,
+                        color=COLORS["series_2"], label="by distinct users")
+    bars_checkins = ax.bar(x + width / 2, checkin_shares, width=width,
+                           color="#8e9aa6", label="by check-ins")
+
+    for bars in (bars_users, bars_checkins):
+        for bar in bars:
+            h = bar.get_height()
+            ax.text(bar.get_x() + bar.get_width() / 2, h + 1.0, f"{h:.1f}",
+                    ha="center", va="bottom", fontsize=8.5, color=COLORS["text"])
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.set_yticks([])
+    ax.set_ylim(0, max(max(user_shares), max(checkin_shares)) * 1.15)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
+              frameon=False, fontsize=9, labelcolor=COLORS["text"])
+    _finish(
+        fig,
+        ax,
+        f"% of the {len(per_venue):,} {city} places, by number of users / check-ins",
+        "users or check-ins per place",
+        "",
+        path,
+    )
 
 
 def plot_temporal_profile(shares, path):
@@ -636,27 +613,10 @@ def plot_temporal_profile(shares, path):
             "local hour", "share of check-ins (%)", path)
 
 
-def plot_granularity(granularity, path):
-    fig, ax = _new_axes()
-    levels = granularity.index.to_numpy()
-    width = 0.38
-    bars = (("distinct nodes", COLORS["series_1"], -width / 2),
-            ("effective number", COLORS["series_2"], width / 2))
-    for column, color, shift in bars:
-        ax.bar(levels + shift, granularity[column], width=width - 0.04, color=color, label=column)
-    for level, value in zip(levels, granularity["distinct nodes"]):
-        ax.text(level - width / 2, value, f"{value}", ha="center", va="bottom", fontsize=8,
-                color=COLORS["text_secondary"])
-    ax.set_xticks(levels)
-    ax.legend(frameon=False, fontsize=8, labelcolor=COLORS["text"])
-    _finish(fig, ax, "Categories left when paths are cut at each level",
-            "path level (6 = leaf categories)", "categories", path)
-
-
 def plot_top_categories(top, path, k=15):
     fig, ax = _new_axes(width=8, height=5)
     data = top.head(k).iloc[::-1]
-    # leaf name with its top-level category: the middle levels are what truncation would cut
+    # leaf name with its root category (level 1): the middle levels are what truncation would cut
     parts = data["full_category_path"].str.split(" > ")
     labels = [f"{p[-1]}  ({p[0]})" if len(p) > 1 else p[0] for p in parts]
     ax.barh(labels, data["check-ins (%)"], color=COLORS["series_1"], height=0.7)
@@ -712,7 +672,7 @@ def run_eda(city="NYC", out_dir=None, embedding_path=EMBEDDING_FILE):
     join_summary, unmatched = category_join_coverage(checkins)
     report.add("Category join coverage", join_summary)
     report.add("Category IDs without a path", unmatched)
-    consistency, examples = venue_category_consistency(checkins)
+    consistency, examples = venue_category_consistency(checkins, n_examples=5)
     report.add("Venues with several category IDs", consistency,
                note="The venue table keeps each venue's most frequent category ID.")
     report.add("Examples", examples)
@@ -723,11 +683,11 @@ def run_eda(city="NYC", out_dir=None, embedding_path=EMBEDDING_FILE):
     report.section("2. Interaction sparsity")
     per_user, user_distribution, user_thresholds = user_activity(checkins)
     report.add("Per-user activity", user_distribution)
-    report.add("Users affected by TEMN settings", user_thresholds)
+    report.add("Users that visited X POIs", user_thresholds)
     per_venue, popularity = venue_popularity(checkins)
     report.add("Venue popularity", popularity)
     plot_user_activity(per_user, out_dir / "user_activity.png")
-    plot_venue_popularity(per_venue, out_dir / "venue_popularity.png")
+    plot_venue_popularity(per_venue, out_dir / "venue_popularity.png", city=city)
 
     report.section("3. Chronological split (paper protocol)")
     split = chronological_split(first_visit_sequences(checkins))
@@ -746,9 +706,6 @@ def run_eda(city="NYC", out_dir=None, embedding_path=EMBEDDING_FILE):
 
     report.section("5. Category paths")
     report.add("Depth: taxonomy vs data", taxonomy_coverage(taxonomy, venues))
-    granularity = granularity_by_level(taxonomy, venues)
-    report.add("Granularity when cutting paths at each level", granularity)
-    plot_granularity(granularity, out_dir / "granularity_by_level.png")
     ambiguity_summary, ambiguous = name_id_ambiguity(checkins)
     report.add("Category names vs IDs", ambiguity_summary)
     report.add("Names with several IDs", ambiguous)
@@ -756,16 +713,13 @@ def run_eda(city="NYC", out_dir=None, embedding_path=EMBEDDING_FILE):
     report.add("Frequency buckets (RQ3)", buckets)
     report.add("Top leaf categories", top)
     plot_top_categories(top, out_dir / "top_categories.png")
-    report.add("Top-level categories", level1_distribution(venues))
-    report.add("Per-user category diversity", user_category_diversity(checkins))
+    report.add("Top root categories", level1_distribution(venues))
 
     report.section("6. Category embeddings")
     if Path(embedding_path).exists():
         table, matrix, coverage = used_category_embeddings(venues, taxonomy, embedding_path)
         report.add("Coverage", coverage)
-        per_level1, overall = level1_separation(table, matrix)
-        report.add("Taxonomy separation (cosine)", overall)
-        report.add("Per top-level category", per_level1)
+        report.add("Per root category (level 1)", level1_separation(table, matrix))
         report.add("Nearest neighbours", nearest_neighbours(table, matrix))
         report.add("Near-duplicate embeddings (cosine >= 0.95)", near_duplicate_pairs(table, matrix))
         report.add("Embedding similarity vs behaviour", behaviour_alignment(checkins, table, matrix))

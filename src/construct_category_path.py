@@ -12,6 +12,7 @@ Run as a script to write ``data/processed/checkins_<city>_with_paths.parquet``:
 
     python src/construct_category_path.py --city NYC
 """
+
 import argparse
 from pathlib import Path
 
@@ -24,7 +25,8 @@ PROCESSED_DIR = BASE_PATH / "data" / "processed"
 CATEGORY_FILE = RAW_DIR / "categories_000000.parquet"
 CHECKIN_FILES = {
     "NYC": RAW_DIR / "dataset_TSMC2014_NYC.txt",
-    "TKY": RAW_DIR / "dataset_TSMC2014_TKY.csv",  # Kaggle version: comma-separated, header, UTF-8
+    "TKY": RAW_DIR
+    / "dataset_TSMC2014_TKY.csv",  # Kaggle version: comma-separated, header, UTF-8
 }
 
 # Column order of the raw TSMC2014 files (tab-separated, no header)
@@ -42,7 +44,9 @@ UTC_FORMAT = "%a %b %d %H:%M:%S %z %Y"  # e.g. "Tue Apr 03 18:00:09 +0000 2012"
 
 MAX_DEPTH = 6
 PATH_SEP = " > "
-LEVEL_NAME_COLUMNS = [f"level{level}_category_name" for level in range(1, MAX_DEPTH + 1)]
+LEVEL_NAME_COLUMNS = [
+    f"level{level}_category_name" for level in range(1, MAX_DEPTH + 1)
+]
 
 
 def load_category_taxonomy(path=CATEGORY_FILE):
@@ -75,7 +79,9 @@ def load_checkins(city="NYC", path=None):
     if path.suffix == ".csv":
         # Kaggle CSV: same 8 columns in the same order, but comma-separated, UTF-8 and with a
         # header row using other names (venueCategoryId, latitude, ...); header=0 replaces it
-        checkins = pd.read_csv(path, sep=",", header=0, names=CHECKIN_COLUMNS, encoding="utf-8")
+        checkins = pd.read_csv(
+            path, sep=",", header=0, names=CHECKIN_COLUMNS, encoding="utf-8"
+        )
     else:
         # original TSMC2014 .txt: tab-separated, no header, latin-1
         checkins = pd.read_csv(
@@ -86,8 +92,10 @@ def load_checkins(city="NYC", path=None):
     )
     offset = pd.to_timedelta(checkins["timezoneOffset"], unit="m")
     checkins["local_time"] = (checkins["utc_time"] + offset).dt.tz_localize(None)
-    checkins['slot'] = checkins['local_time'].dt.hour + 24 * (checkins['local_time'].dt.day_of_week >= 5)
-    
+    checkins["slot"] = checkins["local_time"].dt.hour + 24 * (
+        checkins["local_time"].dt.day_of_week >= 5
+    )
+
     return checkins
 
 
@@ -129,7 +137,9 @@ def build_venue_table(checkins):
         checkins.groupby(["venueId", "categoryId"]).size().rename("n").reset_index()
     )
     modal_category = (
-        category_counts.sort_values(["venueId", "n", "categoryId"], ascending=[True, False, True])
+        category_counts.sort_values(
+            ["venueId", "n", "categoryId"], ascending=[True, False, True]
+        )
         .drop_duplicates("venueId")
         .set_index("venueId")["categoryId"]
     )
@@ -155,9 +165,11 @@ def main():
 
     checkins = build_checkins_with_paths(args.city)
     matched = checkins["full_category_path"].notna()
-    print(f"{args.city}: {len(checkins):,} check-ins, "
-          f"{matched.mean():.4%} matched to a category path, "
-          f"{checkins.loc[~matched, 'categoryId'].nunique()} unmatched category IDs")
+    print(
+        f"{args.city}: {len(checkins):,} check-ins, "
+        f"{matched.mean():.4%} matched to a category path, "
+        f"{checkins.loc[~matched, 'categoryId'].nunique()} unmatched category IDs"
+    )
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     out_path = PROCESSED_DIR / f"checkins_{args.city.lower()}_with_paths.parquet"
