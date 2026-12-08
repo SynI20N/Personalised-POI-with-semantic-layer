@@ -1,29 +1,28 @@
 # There are 1279 category embeddings, each represents a foursqaure category path. Since its a cetegory tree
 # We cna shoose k based on the number of nodes in layer n, st, n controls the
 # granularity of the clusters
-from collections import Counter
+from collections import Counter, defaultdict
+from pathlib import Path
+
 import numpy as np
-
 import pandas as pd
-from collections import defaultdict
+import plotly.graph_objects as go
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import normalize
 
-PARQUET_PATH = "data/raw/categories_000000.parquet"
+BASE_PATH = Path(__file__).resolve().parent.parent
+PARQUET_PATH = BASE_PATH / "data" / "raw" / "categories_000000.parquet"
+# PARQUET_PATH = BASE_PATH / "data" / "category_embeddings.parquet"
+OUTPUT_HTML_PATH = BASE_PATH / "foursquare_taxonomy.html"
+
 pd.set_option("display.max_columns", None)
 pd.set_option("display.max_rows", None)
 pd.set_option("display.width", None)
-
 # Optional: Prevent long strings inside individual cells from being cut off
 pd.set_option("display.max_colwidth", None)
-df = pd.read_parquet(r"data\raw\categories_000000.parquet")
-print(df.head())
-
-
-import pandas as pd
-from collections import defaultdict
-
-# PARQUET_PATH = "data/category_embeddings.parquet"
 
 df = pd.read_parquet(PARQUET_PATH)
+print(df.head())
 
 # Store the hierarchy
 nodes = {}
@@ -90,7 +89,6 @@ for depth in range(1, 6):
         print(f"Mean children: {np.mean(counts):.1f}")
         print(f"Median children: {np.median(counts):.1f}")
         print(f"Max children: {max(counts)}")
-import plotly.graph_objects as go
 
 plot_data = pd.DataFrame(nodes.values())
 
@@ -122,21 +120,8 @@ fig.update_layout(
 fig.show()
 
 # Save as standalone interactive HTML
-fig.write_html("foursquare_taxonomy.html")
+fig.write_html(str(OUTPUT_HTML_PATH))
 
-
-# def count_nodes_per_layer(category_paths, separator=" > "):
-#     counts = Counter()
-
-#     for path in category_paths:
-#         parts = path.split(separator)
-
-#         for depth in range(1, len(parts) + 1):
-#             prefix = tuple(parts[:depth])
-#             counts[depth] += 1 if prefix not in seen[depth] else 0
-#             seen[depth].add(prefix)
-
-#     return dict(counts)
 
 """
 The Foursquare taxonomy analysis reveals a highly uneven hierarchical structure 
@@ -161,15 +146,7 @@ n_init	20–30	Reduces sensitivity to random initialisation
 max_iter	300	Standard, generally sufficient
 tol	1e-4	Standard convergence tolerance
 random_state	42	Reproducibility
-
 """
-
-
-import numpy as np
-import pandas as pd
-
-from sklearn.cluster import KMeans
-from sklearn.preprocessing import normalize
 
 
 def cluster_embeddings(
